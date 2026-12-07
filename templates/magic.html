@@ -107,202 +107,64 @@
 </div>
 
 <script>
-const btn = document.getElementById('checkBtn');
-const stmt = document.getElementById('stmt');
-const terminal = document.getElementById('terminal');
-const verdictEl = document.getElementById('verdict');
-const proofEl = document.getElementById('proof');
-const digestEl = document.getElementById('digest');
-const historyEl = document.getElementById('history');
-const hint = document.getElementById('hint');
-
-function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
-
-async function runCheck() {
-  const text = stmt.value.trim();
-  if (!text) { hint.textContent = 'Сначала введи утверждение'; return; }
-
-  btn.disabled = true;
-  hint.textContent = '';
-  verdictEl.style.display = 'none';
-  proofEl.style.display = 'none';
-  digestEl.textContent = '';
-  terminal.style.display = 'block';
-  terminal.innerHTML = '<span class="cursor"></span>';
-
-  try {
-    const res = await fetch('/api/check', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ statement: text })
-    });
-    const data = await res.json();
-    if (!res.ok) { hint.textContent = data.error || 'Ошибка'; btn.disabled=false; return; }
-
-    let acc = '';
-    for (const line of data.lines) {
-      acc += '$ ' + line + '\n';
-      terminal.textContent = acc;
-      await sleep(280);
-    }
-    terminal.textContent = acc + '\n> готово.';
-
-    verdictEl.textContent = data.verdict;
-    verdictEl.className = 'verdict ' + data.verdict_code;
-    verdictEl.style.display = 'block';
-
-    proofEl.textContent = data.proof;
-    proofEl.style.display = 'block';
-
-    digestEl.textContent = 'proof-id: ' + data.digest;
-
-    historyEl.innerHTML = data.history.map(h =>
-      `<li><span class="v">${h.verdict}</span> «${h.statement}»</li>`
-    ).join('');
-  } catch (e) {
-    hint.textContent = 'Сетевая ошибка';
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-btn.addEventListener('click', runCheck);
-stmt.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) runCheck();
-});
-
-    // ===== QR-КОД (локальная генерация без интернета) =====
-    function generateQR(text) {
-        // Простая рисовалка QR-кода (библиотека qrcode-generator, встроенная)
-        // Используем API через canvas, если доступен. Если нет — показываем текст.
-        // Для надежности используем сервис google charts (работает везде) или fallback
-        const qrDiv = document.getElementById('qrcode');
-        if (!qrDiv) return;
-        
-        // Очищаем
-        qrDiv.innerHTML = '';
-        
-        // Пытаемся загрузить картинку через надежный сервис
-        const img = new Image();
-        img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' + encodeURIComponent(text);
-        img.style.borderRadius = '8px';
-        img.style.border = '4px solid #fff';
-        img.alt = 'QR-код';
-        
-        img.onerror = function() {
-            // Если картинка не загрузилась (нет интернета или блокировка)
-            qrDiv.innerHTML = '<p style="color:#e94560; font-size:0.8rem;">QR-код недоступен без интернета.<br>Анекдот: <br><b style="color:#e2e8f0;">' + text + '</b></p>';
-        };
-        
-        qrDiv.appendChild(img);
-    }
-
-    // Вызываем генерацию при показе QR
-    const origShowQR = document.getElementById('qrWrapper');
-    
-    // ===== СЕРТИФИКАТ В PDF (через печать) =====
-    const certBtn = document.getElementById('certBtn');
-    if (certBtn) {
-        certBtn.addEventListener('click', () => {
-            const verdictText = document.getElementById('verdict').textContent;
-            const proofText = document.getElementById('proof').textContent;
-            const stmtText = document.getElementById('stmt').value.trim();
-            const digestText = document.getElementById('digest').textContent;
-
-            // Создаем новое окно для печати
-            const printWindow = window.open('', '_blank');
-            printWindow.document.write(`
-                <html>
-                <head>
-                    <title>Сертификат Оракула</title>
-                    <style>
-                        body { font-family: 'Inter', sans-serif; background: #fff; color: #1a1a2e; padding: 40px; display: flex; justify-content: center; }
-                        .cert { border: 8px solid #e94560; padding: 40px; max-width: 700px; width: 100%; background: #f8f9fa; }
-                        h1 { color: #16213e; text-align: center; border-bottom: 2px solid #e94560; padding-bottom: 15px; }
-                        .label { font-size: 0.9rem; color: #6c757d; text-transform: uppercase; margin-top: 20px; }
-                        .value { font-size: 1.2rem; font-weight: 600; margin-bottom: 15px; }
-                        .proof { font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; line-height: 1.6; background: #eee; padding: 15px; border-radius: 5px; }
-                        .footer { text-align: center; margin-top: 30px; font-size: 0.8rem; color: #6c757d; border-top: 1px solid #ccc; padding-top: 10px; }
-                        @media print {
-                            body { padding: 0; background: #fff; }
-                            .cert { border: 4px solid #e94560; }
-                        }
-                    </style>
-                </head>
-                <body>
-                    <div class="cert">
-                        <h1>СЕРТИФИКАТ ОРАКУЛА</h1>
-                        <p style="text-align:center; color:#6c757d; font-family:monospace;">proof-id: ${digestText.replace('proof-id: ','')}</p>
-                        
-                        <div class="label">Утверждение:</div>
-                        <div class="value">«${stmtText}»</div>
-                        
-                        <div class="label">Вердикт:</div>
-                        <div class="value" style="font-size:1.5rem;">${verdictText}</div>
-                        
-                        <div class="label">Доказательство:</div>
-                        <div class="proof">${proofText}</div>
-                        
-                        <div class="footer">
-                            Выдано официальным Детектором Лжи · Ацамаз Чочиев · СПбГУ
-                        </div>
-                    </div>
-                    <script>
-                        window.onload = function() { window.print(); }
-                    <\/script>
-                </body>
-                </html>
-            `);
-            printWindow.document.close();
-        });
-    }
-
-    </script>
-
-
-    <!-- Подключаем библиотеку для сертификата (асинхронно) -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" async></script>
-
-    <!-- Канвас для снега и елочка -->
-    <canvas id="snowCanvas" style="position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:9998;"></canvas>
-    <div id="tree" style="position:fixed; bottom:10px; right:10px; font-size:60px; z-index:9999; pointer-events:none; opacity:0.8; filter: drop-shadow(0 0 10px rgba(166,227,161,0.5));">🎄</div>
-
-    <script>
-    // ===== СНЕГ =====
-    (function() {
-        const snowCanvas = document.getElementById('snowCanvas');
-        const snowCtx = snowCanvas.getContext('2d');
-        let snowFlakes = [];
-        function resizeSnow() { snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight; }
-        window.addEventListener('resize', resizeSnow); resizeSnow();
-        for (let i = 0; i < 80; i++) {
-            snowFlakes.push({ x: Math.random() * snowCanvas.width, y: Math.random() * snowCanvas.height, r: Math.random() * 2 + 0.5, vy: Math.random() * 1 + 0.3, vx: Math.random() * 0.8 - 0.4, o: Math.random() * 0.6 + 0.3 });
+        // ===== 1. СНЕГ =====
+    document.addEventListener('DOMContentLoaded', () => {
+        const canvas = document.getElementById('snowCanvas');
+        if (!canvas) {
+            console.error('Canvas для снега не найден!');
+            return;
         }
-        function drawSnow() {
-            snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-            snowFlakes.forEach(f => {
-                snowCtx.beginPath(); snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                snowCtx.fillStyle = `rgba(255,255,255,${f.o})`; snowCtx.fill();
-                f.y += f.vy; f.x += f.vx;
-                if (f.y > snowCanvas.height) { f.y = -5; f.x = Math.random() * snowCanvas.width; }
-                if (f.x > snowCanvas.width) f.x = 0;
-                if (f.x < 0) f.x = snowCanvas.width;
+        console.log('Canvas найден, запускаю снег');
+        
+        const ctx = canvas.getContext('2d');
+        let W = canvas.width = window.innerWidth;
+        let H = canvas.height = window.innerHeight;
+        
+        const flakes = [];
+        for (let i = 0; i < 100; i++) {
+            flakes.push({
+                x: Math.random() * W,
+                y: Math.random() * H,
+                r: Math.random() * 2 + 1,
+                vy: Math.random() * 1 + 0.5,
+                vx: Math.random() * 1 - 0.5
             });
-            requestAnimationFrame(drawSnow);
         }
-        drawSnow();
-    })();
+        
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = '#ffffff';
+            
+            for (let i = 0; i < flakes.length; i++) {
+                const f = flakes[i];
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fill();
+                
+                f.y += f.vy;
+                f.x += f.vx;
+                
+                if (f.y > H) { f.y = -10; f.x = Math.random() * W; }
+                if (f.x > W) f.x = 0;
+                if (f.x < 0) f.x = W;
+            }
+            requestAnimationFrame(draw);
+        }
+        draw();
+        
+        window.addEventListener('resize', () => {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+        });
+    });
 
-    // ===== СОВЕТ ОРАКУЛА =====
+    // ===== 2. СОВЕТ ОРАКУЛА (по клику на лого) =====
     const advices = [
         "Совет: повторите матан. Лемма Цорна не одобряет вашу лень.",
         "Совет: баскетбол прочищает мозги лучше, чем 6 часов дебага.",
         "Совет: если не сдал — это не провал, это отрицательный результат эксперимента.",
         "Совет: теорема Гёделя говорит, что вы не обязаны доказывать всё. Отдохните.",
-        "Совет: ε может быть сколь угодно мало, но сессия — конечна.",
-        "Совет: компилятор не врёт. Врёт ваша уверенность.",
-        "Совет: перед дедлайном время течёт быстрее. Это релятивизм.",
-        "Совет: если вы поняли эту шутку — вы уже математик."
+        "Совет: ε может быть сколь угодно мало, но сессия — конечна."
     ];
     let adviceIdx = -1;
     const oracleLogo = document.getElementById('oracleLogo');
@@ -315,7 +177,7 @@ stmt.addEventListener('keydown', e => {
             if (!toast) {
                 toast = document.createElement('div');
                 toast.id = 'oracleToast';
-                toast.style.cssText = 'position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#1e293b; color:#f9e2af; padding:14px 24px; border:1px solid #f9e2af; border-radius:12px; font-family:JetBrains Mono,monospace; font-size:.9rem; z-index:10000; box-shadow:0 0 20px rgba(249,226,175,0.3); max-width:90%; transition:opacity .3s; opacity:0;';
+                toast.style.cssText = 'position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#1e293b; color:#f9e2af; padding:14px 24px; border:1px solid #f9e2af; border-radius:12px; font-family:monospace; z-index:10000; box-shadow:0 0 20px rgba(249,226,175,0.3); max-width:90%; transition:opacity .3s; opacity:0;';
                 document.body.appendChild(toast);
             }
             toast.textContent = advices[idx];
@@ -325,40 +187,132 @@ stmt.addEventListener('keydown', e => {
         });
     }
 
-    
-    // ===== ПРИ ПОКАЗЕ QR - ГЕНЕРИРУЕМ =====
-    const qrWrapper = document.getElementById('qrWrapper');
-    if (qrWrapper) {
-        const qrObs = new MutationObserver(() => {
-            if (qrWrapper.style.display === 'block') {
-                // Генерируем QR с случайным анекдотом
-                const jokes = [
-                    "Программист ставит на ночь два стакана: один с водой — если захочет пить, второй пустой — если не захочет.",
-                    "Математик — это машина для превращения кофе в теоремы.",
-                    "— Почему программисты путают Хэллоуин и Рождество? — Потому что Oct 31 == Dec 25.",
-                    "Студент сдаёт матан. Препод: «Ваш интеграл расходится». Студент: «А вы пробовали перезагрузить?»",
-                    "Оптимист видит стакан наполовину полным. Пессимист — наполовину пустым. Инженер — стакан в два раза больше, чем нужно."
-                ];
-                const randomJoke = jokes[Math.floor(Math.random() * jokes.length)];
-                generateQR(randomJoke);
-            }
-        });
-        qrObs.observe(qrWrapper, { attributes: true, attributeFilter: ['style'] });
+    // ===== 3. QR-КОД (обновляется каждый раз) =====
+    function updateQR() {
+        const jokesList = [
+            "Программист ставит на ночь два стакана: один с водой — если захочет пить, второй пустой — если не захочет.",
+            "Математик — это машина для превращения кофе в теоремы.",
+            "— Почему программисты путают Хэллоуин и Рождество? — Потому что Oct 31 == Dec 25.",
+            "Студент сдаёт матан. Препод: «Ваш интеграл расходится». Студент: «А вы пробовали перезагрузить?»",
+            "Оптимист видит стакан наполовину полным. Пессимист — наполовину пустым. Инженер — стакан в два раза больше, чем нужно."
+        ];
+        const rndJoke = jokesList[Math.floor(Math.random() * jokesList.length)];
+        const url = "https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(rndJoke);
+        const div = document.getElementById('qrcode');
+        if (div) {
+            div.innerHTML = `<img src="${url}" alt="QR" style="border-radius:8px; border:4px solid #fff;">`;
+        }
     }
-    
-    // ===== ПОКАЗ КНОПКИ СЕРТИФИКАТА И QR ПОСЛЕ ВЕРДИКТА =====
-    const verdictBlock = document.getElementById('verdict');
-    if (verdictBlock) {
-        const obs = new MutationObserver(() => {
-            if (verdictBlock.style.display === 'block') {
-                const certArea = document.getElementById('certArea');
-                const qrWrap = document.getElementById('qrWrapper');
-                if (certArea) certArea.style.display = 'block';
-                if (qrWrap) qrWrap.style.display = 'block';
-            }
+
+    // ===== 4. СЕРТИФИКАТ В PDF =====
+    const certBtn = document.getElementById('certBtn');
+    if (certBtn) {
+        certBtn.addEventListener('click', () => {
+            const verdictText = document.getElementById('verdict').textContent;
+            const proofText = document.getElementById('proof').textContent;
+            const stmtText = document.getElementById('stmt').value.trim();
+            const digestText = document.getElementById('digest').textContent;
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html><head><title>Сертификат</title><style>
+                body { font-family: sans-serif; padding: 40px; display: flex; justify-content: center; background:#fff; color:#000; }
+                .cert { border: 8px solid #e94560; padding: 40px; max-width: 700px; width: 100%; }
+                h1 { color: #16213e; text-align: center; border-bottom: 2px solid #e94560; padding-bottom: 15px; }
+                .label { font-size: 0.9rem; color: #555; text-transform: uppercase; margin-top: 20px; }
+                .value { font-size: 1.2rem; font-weight: 600; margin-bottom: 15px; }
+                .proof { font-family: monospace; font-size: 0.9rem; line-height: 1.6; background: #eee; padding: 15px; border-radius: 5px; }
+                .footer { text-align: center; margin-top: 30px; font-size: 0.8rem; color: #555; border-top: 1px solid #ccc; padding-top: 10px; }
+                </style></head><body><div class="cert">
+                <h1>СЕРТИФИКАТ ОРАКУЛА</h1>
+                <p style="text-align:center; color:#555; font-family:monospace;">proof-id: ${digestText.replace('proof-id: ','')}</p>
+                <div class="label">Утверждение:</div><div class="value">«${stmtText}»</div>
+                <div class="label">Вердикт:</div><div class="value" style="font-size:1.5rem;">${verdictText}</div>
+                <div class="label">Доказательство:</div><div class="proof">${proofText}</div>
+                <div class="footer">Выдано Детектором Лжи · Ацамаз Чочиев · СПбГУ</div>
+                </div><script>window.onload=function(){window.print();}<\/script>
+
+</body></html>
+            `);
+            printWindow.document.close();
         });
-        obs.observe(verdictBlock, { attributes: true, attributeFilter: ['style'] });
     }
+
+    // ===== 5. ОСНОВНАЯ ЛОГИКА ПРОВЕРКИ =====
+    const btn = document.getElementById('checkBtn');
+    const stmt = document.getElementById('stmt');
+    const terminal = document.getElementById('terminal');
+    const verdictEl = document.getElementById('verdict');
+    const proofEl = document.getElementById('proof');
+    const digestEl = document.getElementById('digest');
+    const historyEl = document.getElementById('history');
+    const hint = document.getElementById('hint');
+
+    function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+    async function runCheck() {
+      const text = stmt.value.trim();
+      if (!text) { hint.textContent = 'Сначала введи утверждение'; return; }
+
+      btn.disabled = true;
+      hint.textContent = '';
+      verdictEl.style.display = 'none';
+      proofEl.style.display = 'none';
+      digestEl.textContent = '';
+      terminal.style.display = 'block';
+      terminal.innerHTML = '<span class="cursor"></span>';
+
+      try {
+        const res = await fetch('/api/check', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ statement: text })
+        });
+        const data = await res.json();
+        if (!res.ok) { hint.textContent = data.error || 'Ошибка'; btn.disabled=false; return; }
+
+        let acc = '';
+        for (const line of data.lines) {
+          acc += '$ ' + line + '\n';
+          terminal.textContent = acc;
+          await sleep(280);
+        }
+        terminal.textContent = acc + '\n> готово.';
+
+        verdictEl.textContent = data.verdict;
+        verdictEl.className = 'verdict ' + data.verdict_code;
+        verdictEl.style.display = 'block';
+
+        proofEl.textContent = data.proof;
+        proofEl.style.display = 'block';
+
+        digestEl.textContent = 'proof-id: ' + data.digest;
+
+        historyEl.innerHTML = data.history.map(h =>
+          `<li><span class="v">${h.verdict}</span> «${h.statement}»</li>`
+        ).join('');
+        
+        // Показываем QR и кнопку сертификата
+        document.getElementById('certArea').style.display = 'block';
+        document.getElementById('qrWrapper').style.display = 'block';
+        updateQR();
+
+      } catch (e) {
+        hint.textContent = 'Сетевая ошибка';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    btn.addEventListener('click', runCheck);
+    stmt.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) runCheck();
+    });
     </script>
+
+
+
+
+
+<canvas id="snowCanvas" style="position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:9998;"></canvas>
+<div id="tree" style="position:fixed; bottom:10px; right:10px; font-size:60px; z-index:9999; pointer-events:none; opacity:0.8; filter: drop-shadow(0 0 10px rgba(166,227,161,0.5));">🎄</div>
 </body>
-</html>
