@@ -1,0 +1,96 @@
+import os
+from functools import wraps
+
+from authlib.integrations.flask_client import OAuth
+from dotenv import load_dotenv
+from flask import (Flask, jsonify, redirect, render_template, request,
+                   session, url_for)
+
+import oracle
+
+load_dotenv()
+
+app = Flask(__name__)
+app.secret_key = os.getenv("SECRET_KEY", "dev-secret-change-me")
+
+oauth = OAuth(app)
+yandex = oauth.register(
+    name="yandex",
+    client_id=os.getenv("YANDEX_CLIENT_ID"),
+    client_secret=os.getenv("YANDEX_CLIENT_SECRET"),
+    access_token_url="https://oauth.yandex.ru/token",
+    authorize_url="https://oauth.yandex.ru/authorize",
+    api_base_url="https://login.yandex.ru/",
+    client_kwargs={"scope": "login:email login:info"},
+)
+
+def login_required(f):
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        if "user" not in session:
+            return redirect(url_for("login"))
+        return f(*args, **kwargs)
+    return wrapper
+
+@app.route("/")
+def index():
+    return render_template("index.html", user=session.get("user"))
+
+@app.route("/login")
+def login():
+    redirect_uri = url_for("callback", _external=True)
+    return yandex.authorize_redirect(redirect_uri)
+
+@app.route("/auth/callback")
+def callback():
+    token = yandex.authorize_access_token()
+    resp = yandex.get("info", token=token)
+    info = resp.json()
+    session["user"] = {
+        "id": str(info.get("id")),
+        "name": info.get("display_name") or info.get("real_name") or "Гость",
+        "email": info.get("default_email", ""),
+    }
+    return redirect(url_for("magic"))
+
+@app.route("/logout")
+def logout():
+    session.pop("user", None)
+    return redirect(url_for("index"))
+
+@app.route("/magic")
+@login_required
+def magic():
+    history = session.get("history", [])
+    return render_template("magic.html", user=session["user"], history=history)
+
+@app.route("/api/check", methods=["POST"])
+@login_required
+def api_check():
+    data = request.get_json(silent=True) or {}
+    statement = (data.get("statement") or "").strip()
+    if not statement:
+        return jsonify({"error": "Пустое утверждение"}), 400
+    if len(statement) > 300:
+        return jsonify({"error": "Слишком длинно"}), 400
+
+    user_id = session["user"]["id"]
+    code, label, digest = oracle.verdict_for(user_id, statement)
+    proof = oracle.make_proof(code, statement, digest)
+    lines = oracle.check_lines(digest)
+
+    history = session.get("history", [])
+    history.append({"statement": statement, "verdict": label, "code": code})
+    session["history"] = history[-10:]
+
+    return jsonify({
+        "verdict_code": code,
+        "verdict": label,
+        "proof": proof,
+        "lines": lines,
+        "digest": digest[:12],
+        "history": session["history"],
+    })
+
+if __name__ == "__main__":
+    app.run(debug=True)

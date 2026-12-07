@@ -6,6 +6,7 @@
     <title>Ацамаз Чочиев | Математика & Код</title>
     <meta name="description" content="Ацамаз Чочиев — студент 2 курса СПбГУ (матмех, программная инженерия). Python, C, Kotlin. Портфолио проектов.">
     <meta name="author" content="Ацамаз Чочиев">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
 
     <!-- Open Graph -->
     <meta property="og:type" content="website">
@@ -565,6 +566,7 @@
                     <li><a href="#skills" data-en="Skills">Навыки</a></li>
                     <li><a href="#projects" data-en="Projects">Проекты</a></li>
                     <li><a href="#contacts" data-en="Contacts">Контакты</a></li>
+                    <li><a href="/magic">✨ Магия</a></li>
                 </ul>
             </nav>
             <div class="header-controls">
@@ -599,7 +601,7 @@
                 </div>
             </div>
             <div class="hero-visual">
-                <img src="photo.jpg" alt="Ацамаз Чочиев" width="350" height="400">
+                <img src="{{ url_for('static', filename='photo.jpg') }}" alt="Ацамаз Чочиев" width="350" height="400">
                 <div class="math-bg">
                     ∫ f(x)dx<br>
                     ∑ (n=1)∞<br>
@@ -723,6 +725,8 @@
     <!-- Canvas для снега -->
     <canvas id="snowCanvas"></canvas>
 
+    <audio id="bgMusic" src="{{ url_for('static', filename='jingle_bells.mp3') }}" loop></audio>
+
     <script>
         // ===== Переключение языка =====
         const langToggle = document.getElementById('langToggle');
@@ -762,13 +766,33 @@
             themeIcon.className = 'fas fa-sun';
         }
 
+        const bgMusic = document.getElementById('bgMusic');
+        bgMusic.volume = 0.35;
+
+        function setMusic(play) {
+            if (play) {
+                bgMusic.play().catch(() => {});
+            } else {
+                bgMusic.pause();
+                bgMusic.currentTime = 0;
+            }
+        }
+
         themeToggle.addEventListener('click', () => {
             body.classList.toggle('dark-theme');
             const isDark = body.classList.contains('dark-theme');
             localStorage.setItem('siteTheme', isDark ? 'dark' : 'light');
             themeSpan.textContent = isDark ? 'Light' : 'Snow';
             themeIcon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+            setMusic(isDark);
         });
+
+        document.addEventListener('click', function once() {
+            if (body.classList.contains('dark-theme')) {
+                setMusic(true);
+            }
+            document.removeEventListener('click', once);
+        }, { once: true });
 
         const canvas = document.getElementById('snowCanvas');
         const ctx = canvas.getContext('2d');
@@ -838,6 +862,5 @@
 
         if (body.classList.contains('dark-theme')) startSnow();
     </script>
-
 </body>
 </html>
