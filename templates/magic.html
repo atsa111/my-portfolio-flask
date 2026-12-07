@@ -223,6 +223,18 @@
     }
     draw();
   })();
-</script>
+
+    // ===== QR-КОД (ВЕДЕТ НА ЗАДАЧУ) =====
+    function updateQR() {
+        const code = "{{ session_code }}";
+        const url = "https://my-portfolio-flask-vctj.onrender.com/task/" + code;
+        const qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(url);
+        const div = document.getElementById('qrcode');
+        if (div) {
+            div.innerHTML = `<img src="${qrUrl}" alt="QR" style="border-radius:8px; border:4px solid #fff;">`;
+        }
+    }
+
+    </script>
 </body>
 </html>
