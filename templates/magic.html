@@ -111,7 +111,7 @@
                 document.getElementById('proof').textContent = data.proof;
                 
                 const url = window.location.origin + "/task/" + code;
-                document.getElementById('qrcode').innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(url)}" />`;
+                document.getElementById('qrcode').innerHTML = `<img src="https://quickchart.io/qr?text=${encodeURIComponent(url)}" />`;
             } else {
                 alert(data.error);
             }
