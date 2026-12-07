@@ -3,38 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Испытание Матана</title>
+    <title>Задача от Оракула</title>
     <style>
-        body { font-family:sans-serif; background:#0f172a; color:#fff; display:flex; justify-content:center; align-items:center; min-height:100vh; margin:0; }
-        .card { background:#1e293b; padding:30px; border-radius:15px; max-width:400px; text-align:center; border:1px solid #334155; }
-        h2 { color:#e94560; }
-        .question { font-size:1.2rem; margin:20px 0; font-family:monospace; }
-        input { width:100%; padding:10px; border-radius:5px; border:1px solid #334155; background:#0b1220; color:#fff; margin-bottom:15px; box-sizing:border-box; }
-        button { width:100%; padding:10px; background:#e94560; color:#fff; border:none; border-radius:5px; cursor:pointer; font-weight:bold; }
+        body { font-family:sans-serif; background:#0f172a; color:#fff; display:flex; justify-content:center; align-items:center; min-height:100vh; margin:0; padding:20px; }
+        .card { background:#1e293b; padding:30px; border-radius:15px; max-width:350px; text-align:center; border:1px solid #334155; width:100%; }
+        h2 { color:#e94560; margin-top:0; }
+        .question { font-size:1.2rem; margin:20px 0; font-family:monospace; background:#0b1220; padding:15px; border-radius:8px; }
+        input { width:100%; padding:12px; border-radius:8px; border:1px solid #334155; background:#0b1220; color:#fff; margin-bottom:15px; box-sizing:border-box; }
+        button { width:100%; padding:12px; background:#e94560; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer; }
         .msg { margin-top:15px; font-weight:bold; }
     </style>
 </head>
 <body>
     <div class="card">
         <h2>Испытание Оракула</h2>
-        <p style="color:#94a3b8; font-size:0.9rem;">Реши задачу и получи +300 токенов на свой счет.</p>
-        <div class="question" id="question">Загрузка...</div>
-        <input type="text" id="answer" placeholder="Введи ответ...">
-        <button id="submitBtn">Проверить</button>
+        <p style="color:#94a3b8; font-size:0.9rem;">Реши задачу, чтобы начислить +300 токенов на компьютер.</p>
+        <div class="question" id="q">Загрузка...</div>
+        <input type="text" id="ans" placeholder="Твой ответ">
+        <button id="btn">Проверить</button>
         <div class="msg" id="msg"></div>
     </div>
 
     <script>
         const code = "{{ code }}";
         
-        // Загружаем задачу
         fetch('/api/task/' + code)
             .then(res => res.json())
-            .then(data => document.getElementById('question').textContent = data.question);
+            .then(data => {
+                if (data.question) document.getElementById('q').textContent = data.question;
+                else document.getElementById('q').textContent = "Ошибка загрузки";
+            });
             
-        // Отправляем ответ
-        document.getElementById('submitBtn').addEventListener('click', async () => {
-            const ans = document.getElementById('answer').value;
+        document.getElementById('btn').addEventListener('click', async () => {
+            const ans = document.getElementById('ans').value;
             const res = await fetch('/api/check_task/' + code, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
@@ -44,12 +45,11 @@
             
             const msg = document.getElementById('msg');
             if (data.success) {
-                msg.textContent = '✅ Верно! +300 токенов!';
+                msg.textContent = '✅ Верно! +300 токенов. Обнови страницу на ПК!';
                 msg.style.color = '#a6e3a1';
-                document.getElementById('submitBtn').disabled = true;
-                // Здесь в реальности нужно отправить сигнал на ПК, чтобы обновить баланс
+                document.getElementById('btn').disabled = true;
             } else {
-                msg.textContent = '❌ ' + data.error;
+                msg.textContent = '❌ ' + (data.error || 'Неверно');
                 msg.style.color = '#f38ba8';
             }
         });
