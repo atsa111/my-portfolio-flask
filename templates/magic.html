@@ -70,47 +70,25 @@
   </header>
 
   
-  <div class="card" style="text-align:center; background:linear-gradient(135deg, #1e293b 0%, #16213e 100%); border-color: #e94560;">
-    <h2 style="color:#f9e2af; margin-bottom:10px; font-size:1.4rem;">Испытание Судьбы</h2>
-    <p style="color:var(--muted); font-size:0.9rem; margin-bottom:15px;">Проверка утверждения стоит 100 токенов. Крути колесо, чтобы пополнить баланс!</p>
-    
-    <div style="font-size:2rem; font-weight:700; color:#fff; margin-bottom:20px;">
-      <span id="tokenCount">100</span> <span style="color:var(--accent);">🪙</span>
-    </div>
-
-    <div id="wheelContainer" style="margin-bottom:20px;">
-      <button id="spinBtn" style="background:var(--accent); color:#fff; border:none; border-radius:50%; width:80px; height:80px; font-size:1rem; font-weight:bold; cursor:pointer; box-shadow:0 0 15px rgba(233,69,96,0.5); transition:transform 0.1s;">
-        КРУТИТЬ
-      </button>
-    </div>
-    
-    <!-- Модальное окно для подарка -->
-    <div id="giftModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:10000; justify-content:center; align-items:center; flex-direction:column;">
-      <div id="giftBox" style="font-size:80px; cursor:pointer; transition:transform 0.2s;">🎁</div>
-      <div id="giftResult" style="display:none; font-size:2rem; font-weight:bold; color:#f9e2af; margin-top:20px;"></div>
-      <button id="closeGiftBtn" style="display:none; margin-top:20px; padding:10px 20px; background:var(--accent); color:#fff; border:none; border-radius:8px; cursor:pointer;">Забрать</button>
-    </div>
-  </div>
-<div class="card" id="gameCard" style="text-align:center; position:relative; overflow:hidden;">
+  <div class="card" style="text-align:center; position:relative; overflow:hidden;">
       <h2 style="color:var(--warn); font-size:1.5rem; margin-bottom:10px;">Испытание Судьбы</h2>
-      <p style="font-size:0.9rem; color:var(--muted); margin-bottom:15px;">
-        У тебя есть <b>100 токенов</b>. Можешь сразу задать вопрос или рискнуть и умножить их!
-      </p>
       
       <div style="font-size:2.5rem; font-weight:bold; margin-bottom:20px; color:var(--text);" id="tokenBalance">
         <span id="balanceVal">{{ tokens }}</span> <span style="font-size:1.5rem;">🪙</span>
       </div>
 
-      <!-- Колесо -->
+      <!-- Колесо с кнопкой внутри -->
       <div style="display:flex; justify-content:center; margin-bottom:20px;">
-        <div id="wheel" style="width:100px; height:100px; border-radius:50%; border:4px solid var(--accent); display:flex; justify-content:center; align-items:center; font-size:1.5rem; background:conic-gradient(var(--accent) 0deg 90deg, #334155 90deg 180deg, var(--accent) 180deg 270deg, #334155 270deg 360deg); transition:transform 3s cubic-bezier(0.2, 0.8, 0.2, 1); box-shadow:0 0 20px rgba(233,69,96,0.5);">
-          🎰
+        <div id="wheel" style="width:120px; height:120px; border-radius:50%; border:4px solid var(--accent); display:flex; justify-content:center; align-items:center; background:conic-gradient(var(--accent) 0deg 90deg, #334155 90deg 180deg, var(--accent) 180deg 270deg, #334155 270deg 360deg); transition:transform 3s cubic-bezier(0.2, 0.8, 0.2, 1); box-shadow:0 0 20px rgba(233,69,96,0.5); position:relative;">
+          <button id="spinBtn" style="position:absolute; width:70px; height:70px; border-radius:50%; background:var(--surface); border:2px solid var(--accent); color:var(--text); font-weight:bold; font-size:0.85rem; cursor:pointer; z-index:10; box-shadow:0 0 10px rgba(0,0,0,0.5); transition:0.2s;">
+            КРУТИТЬ
+          </button>
         </div>
       </div>
 
-      <button id="spinBtn" style="background:var(--primary); color:#fff; border:1px solid var(--accent); border-radius:30px; padding:10px 30px; font-size:1rem; font-weight:bold; cursor:pointer; transition:0.3s;">
-        Крутить колесо
-      </button>
+      <div style="margin-top:10px; font-size:0.9rem; color:var(--muted);">
+        Можешь рискнуть или сразу задать вопрос ниже
+      </div>
 
       <div id="verdictArea" style="display:none; margin-top:30px; border-top:1px solid var(--border); padding-top:20px;">
         <textarea id="stmt" placeholder="Введи утверждение..."></textarea>
@@ -133,26 +111,20 @@
 
     <style>
       @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
-      @keyframes pop { 0% { transform: scale(0.5); opacity:0; } 100% { transform: scale(1); opacity:1; } }
     </style>
 
     <div class="card">
-      <span id="hint" style="color:var(--muted);font-size:.85rem"></span>
+      <h3 style="margin-bottom:10px;font-size:1rem">История проверок</h3>
+      <ul class="history" id="history">
+        {% for h in history %}
+        <li><span class="v">{{ h.verdict }}</span> «{{ h.statement }}»</li>
+        {% else %}
+        <li style="color:var(--muted)">Пока пусто. Проверь первое утверждение.</li>
+        {% endfor %}
+      </ul>
     </div>
-    <div class="terminal" id="terminal"></div>
-    <div class="verdict" id="verdict"></div>
-    <div class="proof" id="proof"></div>
-    <div id="certArea" style="display:none; margin-top:16px; text-align:center;">
-      <button id="certBtn" style="background:#e94560; color:#fff; border:none; padding:10px 20px; border-radius:8px; cursor:pointer; font-weight:600; font-family:inherit;">📜 Сохранить в PDF</button>
-    </div>
-    <div id="qrWrapper" style="display:none; margin-top:20px; text-align:center; padding:16px; background:#0b1220; border:1px dashed var(--border); border-radius:12px;">
-      <p style="font-size:.85rem; color:var(--muted); margin-bottom:8px;">Отсканируй — узнаешь истину:</p>
-      <div id="qrcode" style="display:flex; justify-content:center;"></div>
-    </div>
-    <div class="digest" id="digest"></div>
-  </div>
-
-  <div class="card">
+    
+    <div class="card"><div class="card">
     <h3 style="margin-bottom:10px;font-size:1rem">История проверок</h3>
     <ul class="history" id="history">
       {% for h in history %}
@@ -167,7 +139,153 @@
 </div>
 
 <script>
-        // ===== 1. СНЕГ =====
+        
+    // ===== ЛОГИКА ИГРЫ =====
+    let currentTokens = parseInt("{{ tokens }}");
+    let isSpinning = false;
+    
+    const spinBtn = document.getElementById('spinBtn');
+    const wheel = document.getElementById('wheel');
+    const balanceVal = document.getElementById('balanceVal');
+    const verdictArea = document.getElementById('verdictArea');
+    const checkBtn = document.getElementById('checkBtn');
+    const giftOverlay = document.getElementById('giftOverlay');
+    const giftText = document.getElementById('giftText');
+
+    function updateUI() {
+        balanceVal.textContent = currentTokens;
+        if (currentTokens >= 100) {
+            verdictArea.style.display = 'block';
+            if (checkBtn) checkBtn.disabled = false;
+        } else {
+            verdictArea.style.display = 'none';
+        }
+        // Если токенов 0, крутить нельзя, но если есть 100 - можно
+        if (currentTokens <= 0) {
+            spinBtn.disabled = true;
+            spinBtn.style.opacity = '0.5';
+            spinBtn.textContent = 'ПУСТО';
+        }
+    }
+    updateUI();
+
+    // Кручение колеса
+    if (spinBtn) {
+        spinBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            if (isSpinning || currentTokens <= 0) return;
+            
+            isSpinning = true;
+            spinBtn.disabled = true;
+            spinBtn.textContent = '...';
+            
+            // Вращаем само колесо, а не кнопку
+            const currentRotation = parseInt(wheel.style.transform.replace('rotate(', '').replace('deg)', '')) || 0;
+            const newRotation = currentRotation + 1440 + Math.random() * 360;
+            wheel.style.transform = `rotate(${newRotation}deg)`;
+
+            setTimeout(async () => {
+                try {
+                    const res = await fetch('/api/spin', { method: 'POST' });
+                    const data = await res.json();
+                    
+                    currentTokens = data.new_balance;
+                    
+                    if (data.multiplier > 0) {
+                        giftText.textContent = `x${data.multiplier} Бонус!`;
+                        giftText.style.color = 'var(--ok)';
+                    } else {
+                        giftText.textContent = `Сгорело!`;
+                        giftText.style.color = 'var(--bad)';
+                    }
+                    
+                    giftOverlay.style.display = 'flex';
+                    
+                    setTimeout(() => {
+                        giftOverlay.style.display = 'none';
+                        updateUI();
+                        spinBtn.disabled = false;
+                        spinBtn.textContent = 'КРУТИТЬ';
+                        isSpinning = false;
+                    }, 2500);
+
+                } catch (e) {
+                    console.error(e);
+                    spinBtn.disabled = false;
+                    spinBtn.textContent = 'КРУТИТЬ';
+                    isSpinning = false;
+                }
+            }, 3000);
+        });
+    }
+
+    // Проверка утверждения
+    if (checkBtn) {
+        checkBtn.addEventListener('click', async () => {
+            const text = document.getElementById('stmt').value.trim();
+            if (!text) { alert('Введи утверждение'); return; }
+            if (currentTokens < 100) { alert('Недостаточно токенов!'); return; }
+
+            // Списываем токены визуально
+            currentTokens -= 100;
+            updateUI();
+            checkBtn.disabled = true;
+            checkBtn.textContent = 'Проверяем...';
+
+            const terminal = document.getElementById('terminal');
+            terminal.style.display = 'block';
+            terminal.innerHTML = '<span class="cursor"></span>';
+
+            try {
+                const res = await fetch('/api/check', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ statement: text })
+                });
+                const data = await res.json();
+                
+                if (!res.ok) {
+                    alert(data.error || 'Ошибка');
+                    checkBtn.disabled = false;
+                    checkBtn.textContent = 'Проверить';
+                    return;
+                }
+
+                let acc = '';
+                for (const line of data.lines) {
+                    acc += '$ ' + line + '\n';
+                    terminal.textContent = acc;
+                    await new Promise(r => setTimeout(r, 280));
+                }
+                terminal.textContent = acc + '\n> готово.';
+
+                const verdictEl = document.getElementById('verdict');
+                verdictEl.textContent = data.verdict;
+                verdictEl.className = 'verdict ' + data.verdict_code;
+                verdictEl.style.display = 'block';
+
+                document.getElementById('proof').textContent = data.proof;
+                document.getElementById('proof').style.display = 'block';
+                document.getElementById('digest').textContent = 'proof-id: ' + data.digest;
+
+                document.getElementById('history').innerHTML = data.history.map(h =>
+                  `<li><span class="v">${h.verdict}</span> «${h.statement}»</li>`
+                ).join('');
+                
+                document.getElementById('certArea').style.display = 'block';
+                document.getElementById('qrWrapper').style.display = 'block';
+                if (typeof updateQR === 'function') updateQR();
+
+            } catch (e) {
+                alert('Сетевая ошибка');
+            } finally {
+                checkBtn.disabled = false;
+                checkBtn.textContent = 'Проверить';
+            }
+        });
+    }
+
+    // ===== 1. СНЕГ =====
     document.addEventListener('DOMContentLoaded', () => {
         const canvas = document.getElementById('snowCanvas');
         if (!canvas) {

@@ -110,17 +110,18 @@ def api_check():
 
 
 
+
 @app.route("/api/spin", methods=["POST"])
 @login_required
 def api_spin():
     import random
-    # Выбор: (множитель, вес)
+    # Выбор: (множитель, вес вероятности)
     choices = [2, 3, 5, 0]
-    weights = [40, 25, 10, 25] # вероятности
+    weights = [40, 25, 10, 25] 
     multiplier = random.choices(choices, weights=weights)[0]
     
     current = session.get("tokens", 100)
-    new_balance = current * multiplier
+    new_balance = current * multiplier if multiplier > 0 else 0
     session["tokens"] = new_balance
     
     return jsonify({"multiplier": multiplier, "new_balance": new_balance})
