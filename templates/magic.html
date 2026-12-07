@@ -69,7 +69,29 @@
     </div>
   </header>
 
-  <div class="card">
+  
+  <div class="card" style="text-align:center; background:linear-gradient(135deg, #1e293b 0%, #16213e 100%); border-color: #e94560;">
+    <h2 style="color:#f9e2af; margin-bottom:10px; font-size:1.4rem;">Испытание Судьбы</h2>
+    <p style="color:var(--muted); font-size:0.9rem; margin-bottom:15px;">Проверка утверждения стоит 100 токенов. Крути колесо, чтобы пополнить баланс!</p>
+    
+    <div style="font-size:2rem; font-weight:700; color:#fff; margin-bottom:20px;">
+      <span id="tokenCount">100</span> <span style="color:var(--accent);">🪙</span>
+    </div>
+
+    <div id="wheelContainer" style="margin-bottom:20px;">
+      <button id="spinBtn" style="background:var(--accent); color:#fff; border:none; border-radius:50%; width:80px; height:80px; font-size:1rem; font-weight:bold; cursor:pointer; box-shadow:0 0 15px rgba(233,69,96,0.5); transition:transform 0.1s;">
+        КРУТИТЬ
+      </button>
+    </div>
+    
+    <!-- Модальное окно для подарка -->
+    <div id="giftModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:10000; justify-content:center; align-items:center; flex-direction:column;">
+      <div id="giftBox" style="font-size:80px; cursor:pointer; transition:transform 0.2s;">🎁</div>
+      <div id="giftResult" style="display:none; font-size:2rem; font-weight:bold; color:#f9e2af; margin-top:20px;"></div>
+      <button id="closeGiftBtn" style="display:none; margin-top:20px; padding:10px 20px; background:var(--accent); color:#fff; border:none; border-radius:8px; cursor:pointer;">Забрать</button>
+    </div>
+  </div>
+<div class="card">
     <p style="color:var(--muted);margin-bottom:12px;font-size:.9rem">
       Введи любое утверждение о себе. Оракул проверит его формально.
       Вердикт детерминирован: одно и то же утверждение всегда даёт один результат.
@@ -307,6 +329,102 @@
     stmt.addEventListener('keydown', e => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) runCheck();
     });
+    
+    // ===== ЛОГИКА ТОКЕНОВ И КОЛЕСА =====
+    const tokenCountEl = document.getElementById('tokenCount');
+    const spinBtn = document.getElementById('spinBtn');
+    const giftModal = document.getElementById('giftModal');
+    const giftBox = document.getElementById('giftBox');
+    const giftResult = document.getElementById('giftResult');
+    const closeGiftBtn = document.getElementById('closeGiftBtn');
+
+    function updateTokens(count) {
+        if (tokenCountEl) tokenCountEl.textContent = count;
+    }
+
+    // Загружаем текущее количество токенов при старте
+    fetch('/api/tokens').then(r => r.json()).then(data => {
+        if (data.tokens !== undefined) updateTokens(data.tokens);
+    }).catch(() => {});
+
+    // Кручение колеса
+    if (spinBtn) {
+        spinBtn.addEventListener('click', async () => {
+            spinBtn.disabled = true;
+            spinBtn.style.transform = 'rotate(360deg)';
+            spinBtn.textContent = '...';
+            
+            try {
+                const res = await fetch('/api/spin', { method: 'POST' });
+                const data = await res.json();
+                
+                setTimeout(() => {
+                    spinBtn.style.transform = 'rotate(0deg)';
+                    spinBtn.disabled = false;
+                    spinBtn.textContent = 'КРУТИТЬ';
+                    
+                    if (data.error) {
+                        alert(data.error);
+                        return;
+                    }
+                    
+                    if (data.result === 0) {
+                        // Проигрыш
+                        giftModal.style.display = 'flex';
+                        giftBox.textContent = '💥';
+                        giftResult.textContent = 'Ноль... Токены сгорели!';
+                        giftResult.style.display = 'block';
+                        closeGiftBtn.style.display = 'block';
+                        updateTokens(0);
+                    } else {
+                        // Выигрыш - анимация подарка
+                        giftModal.style.display = 'flex';
+                        giftBox.textContent = '🎁';
+                        giftBox.style.display = 'block';
+                        giftResult.style.display = 'none';
+                        closeGiftBtn.style.display = 'none';
+                        
+                        // Анимация тряски подарка
+                        giftBox.style.transform = 'scale(1.2)';
+                        setTimeout(() => giftBox.style.transform = 'scale(1)', 200);
+                    }
+                }, 800);
+            } catch(e) {
+                spinBtn.disabled = false;
+                spinBtn.textContent = 'КРУТИТЬ';
+                spinBtn.style.transform = 'rotate(0deg)';
+                alert('Ошибка сети');
+            }
+        });
+    }
+
+    // Клик по подарку (открытие)
+    if (giftBox) {
+        giftBox.addEventListener('click', () => {
+            giftBox.textContent = '🎊'; // Открытый подарок
+            setTimeout(async () => {
+                // Получаем результат, который уже пришел с сервера
+                const res = await fetch('/api/tokens');
+                const data = await res.json();
+                
+                // Находим результат в последнем ответе (упрощенно берем просто текущий баланс)
+                // В идеале нужно сохранить result из ответа /api/spin
+                // Для простоты показываем баланс
+                giftResult.textContent = 'Твой выигрыш!';
+                giftResult.style.display = 'block';
+                closeGiftBtn.style.display = 'block';
+                updateTokens(data.tokens);
+            }, 500);
+        });
+    }
+
+    // Закрытие модалки
+    if (closeGiftBtn) {
+        closeGiftBtn.addEventListener('click', () => {
+            giftModal.style.display = 'none';
+        });
+    }
+
     </script>
 
 
