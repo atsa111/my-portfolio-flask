@@ -51,6 +51,11 @@ def get_db_session(code):
 def update_db_session(code, tokens=None, task_q=None, task_a=None, tree_used=None):
     conn = sqlite3.connect('oracle.db')
     c = conn.cursor()
+    # Проверяем, есть ли запись. Если нет - создаем.
+    c.execute("SELECT code FROM sessions WHERE code=?", (code,))
+    if not c.fetchone():
+        c.execute("INSERT INTO sessions (code, tokens, tree_used) VALUES (?, 100, 0)", (code,))
+        
     if tokens is not None:
         c.execute("UPDATE sessions SET tokens=? WHERE code=?", (tokens, code))
     if task_q is not None:
@@ -172,6 +177,7 @@ def api_check():
         {"q": "Интеграл x dx?", "a": "x^2/2"}
     ]
     task = random.choice(tasks)
+    # Жестко сохраняем задачу
     update_db_session(code, task_q=task["q"], task_a=task["a"])
     
     user_id = session["user"]["id"]
