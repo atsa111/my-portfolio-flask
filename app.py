@@ -62,6 +62,7 @@ def logout():
 @app.route("/magic")
 @login_required
 def magic():
+    
     if session.get("tokens", 100) < 0 or request.args.get("reset") == "1":
         session["tokens"] = 100
     history = session.get("history", [])
