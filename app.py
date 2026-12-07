@@ -190,7 +190,10 @@ def task_page(code):
 @app.route("/api/task/<code>")
 def get_task(code):
     db_data = get_db_session(code)
-    if not db_data: return jsonify({"error": "Код не найден"}), 404
+    if not db_data: 
+        return jsonify({"error": "Код не найден"}), 404
+    if not db_data["task_q"]:
+        return jsonify({"error": "Задача ещё не сгенерирована. Задай вопрос на ПК!"}), 404
     return jsonify({"question": db_data["task_q"]})
 
 @app.route("/api/check_task/<code>", methods=["POST"])
@@ -201,7 +204,7 @@ def check_task(code):
     
     if not db_data: return jsonify({"error": "Код не найден"}), 404
     
-    correct = db_data["task_a"].lower().replace(" ", "")
+    correct = db_data["task_a"].lower().replace(" ", "") if db_data["task_a"] else ""
     if ans == correct:
         new_bal = db_data["tokens"] + 300
         update_db_session(code, tokens=new_bal)
