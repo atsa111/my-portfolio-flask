@@ -69,7 +69,6 @@
         }
         updateUI();
 
-        // Ёлка (1 раз)
         document.getElementById('tree').addEventListener('click', async () => {
             const res = await fetch('/api/tree_bonus', { method: 'POST' });
             const data = await res.json();
@@ -82,7 +81,6 @@
             }
         });
 
-        // Колесо
         document.getElementById('spinBtn').addEventListener('click', async () => {
             const wheel = document.getElementById('wheel');
             wheel.style.transform = `rotate(${Math.random()*1000 + 1440}deg)`;
@@ -95,7 +93,6 @@
             }, 3000);
         });
 
-        // Проверка
         document.getElementById('checkBtn').addEventListener('click', async () => {
             const text = document.getElementById('stmt').value.trim();
             if (!text) return;
@@ -113,7 +110,6 @@
                 document.getElementById('verdict').textContent = data.verdict;
                 document.getElementById('proof').textContent = data.proof;
                 
-                // Генерируем QR на задачу
                 const url = window.location.origin + "/task/" + code;
                 document.getElementById('qrcode').innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(url)}" />`;
             } else {
@@ -121,7 +117,6 @@
             }
         });
 
-        // Снег
         (function() {
             const canvas = document.getElementById('snowCanvas');
             const ctx = canvas.getContext('2d');

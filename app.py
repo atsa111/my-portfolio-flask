@@ -27,9 +27,6 @@ yandex = oauth.register(
     client_kwargs={"scope": "login:email login:info"},
 )
 
-# ==========================================
-# БАЗА ДАННЫХ
-# ==========================================
 def init_db():
     conn = sqlite3.connect('oracle.db')
     c = conn.cursor()
@@ -63,9 +60,6 @@ def update_db_session(code, tokens=None, task_q=None, task_a=None, tree_used=Non
     conn.commit()
     conn.close()
 
-# ==========================================
-# АВТОРИЗАЦИЯ
-# ==========================================
 def login_required(f):
     @wraps(f)
     def wrapper(*args, **kwargs):
@@ -100,9 +94,6 @@ def logout():
     session.pop("user", None)
     return redirect(url_for("index"))
 
-# ==========================================
-# ОСНОВНАЯ СТРАНИЦА
-# ==========================================
 @app.route("/magic")
 @login_required
 def magic():
@@ -123,9 +114,6 @@ def magic():
     history = session.get("history", [])
     return render_template("magic.html", user=session["user"], history=history, tokens=tokens, session_code=code)
 
-# ==========================================
-# ИГРОВЫЕ API
-# ==========================================
 @app.route("/api/spin", methods=["POST"])
 @login_required
 def api_spin():
@@ -171,7 +159,6 @@ def api_check():
         
     update_db_session(code, tokens=current-100)
     
-    # Генерируем задачу
     tasks = [
         {"q": "Чему равна производная sin(x)?", "a": "cos(x)"},
         {"q": "Сколько будет 2+2*2?", "a": "6"},
@@ -196,9 +183,6 @@ def api_check():
         "new_balance": current-100
     })
 
-# ==========================================
-# API ДЛЯ ТЕЛЕФОНА
-# ==========================================
 @app.route("/task/<code>")
 def task_page(code):
     return render_template("task.html", code=code)
