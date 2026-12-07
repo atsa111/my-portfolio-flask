@@ -73,6 +73,11 @@ def api_check():
     if not statement:
         return jsonify({"error": "Пустое утверждение"}), 400
         
+    tokens = session.get("tokens", 100)
+    if tokens < 100:
+        return jsonify({"error": "Недостаточно токенов! Крутите колесо."}), 403
+    session["tokens"] = tokens - 100
+        
     # Проверяем баланс токенов
     tokens = session.get("tokens", 100)
     if tokens < 100:
@@ -104,62 +109,21 @@ def api_check():
     })
 
 
-@app.route("/api/spin", methods=["POST"])
-@login_required
-def api_spin():
-    if "tokens" not in session:
-        session["tokens"] = 100
-    
-    if session["tokens"] < 100:
-        return jsonify({"error": "Недостаточно токенов! Нужно 100."}), 400
-
-    # Крутим колесо: 0 - проигрыш, 2, 3, 5 - выигрыш
-    outcomes = [0, 2, 3, 5]
-    weights = [0.2, 0.4, 0.3, 0.1] # Шансы: 0 - 20%, x2 - 40%, x3 - 30%, x5 - 10%
-    result = random.choices(outcomes, weights)[0]
-
-    if result == 0:
-        session["tokens"] = 0
-        msg = "💥 Ой! Выпал ноль. Все токены сгорели."
-    else:
-        session["tokens"] = session["tokens"] * result
-        msg = f"🎉 Успех! Множитель x{result}."
-    
-    session.modified = True
-    return jsonify({
-        "result": result, 
-        "tokens": session["tokens"],
-        "message": msg
-    })
-
-@app.route("/api/tokens", methods=["GET"])
-@login_required
-def api_tokens():
-    return jsonify({"tokens": session.get("tokens", 100)})
-
-
-
-@app.route("/debug")
-def debug():
-    import os
-    return {
-        "has_client_id": bool(os.getenv("YANDEX_CLIENT_ID")),
-        "client_id_val": os.getenv("YANDEX_CLIENT_ID"),
-        "has_secret": bool(os.getenv("YANDEX_CLIENT_SECRET")),
-        "secret_val": os.getenv("YANDEX_CLIENT_SECRET")
-    }
 
 @app.route("/api/spin", methods=["POST"])
 @login_required
 def api_spin():
     import random
-    prizes = [50, 100, 200, 500, 0]
-    prize = random.choices(prizes, weights=[30, 30, 20, 10, 10])[0]
+    # Выбор: (множитель, вес)
+    choices = [2, 3, 5, 0]
+    weights = [40, 25, 10, 25] # вероятности
+    multiplier = random.choices(choices, weights=weights)[0]
     
-    current_tokens = session.get("tokens", 100)
-    session["tokens"] = current_tokens + prize
+    current = session.get("tokens", 100)
+    new_balance = current * multiplier
+    session["tokens"] = new_balance
     
-    return jsonify({"prize": prize, "new_balance": session["tokens"]})
+    return jsonify({"multiplier": multiplier, "new_balance": new_balance})
 
 if __name__ == "__main__":
     app.run(debug=True)
