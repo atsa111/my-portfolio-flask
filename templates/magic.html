@@ -40,7 +40,7 @@
 
     <div class="wrap">
         <header>
-            <h1>Детектор лжи <span style="color:var(--accent)">∎</span></h1>
+            <h1 id="oracleLogo" style="cursor:pointer; user-select:none;" title="Нажми для шутки">Детектор лжи <span style="color:var(--accent)">∎</span></h1>
             <a href="{{ url_for('logout') }}" style="color:var(--accent); text-decoration:none;">Выйти</a>
         </header>
 
@@ -49,8 +49,7 @@
             
             <div class="wheel-container">
                 <div class="wheel" id="wheel">
-                    <div class="wheel-text">X2</div>
-                    <div class="wheel-text bottom">0</div>
+                    
                 </div>
             </div>
             
@@ -187,6 +186,43 @@
             }
             draw();
         })();
+    
+    // ===== МАТЕМАТИЧЕСКИЕ ШУТКИ НА ЛОГОТИПЕ =====
+    const mathJokes = [
+        "Почему математики путают Хэллоуин и Рождество? Потому что Oct 31 == Dec 25.",
+        "Математик — это машина для превращения кофе в теоремы.",
+        "Оптимист видит стакан наполовину полным. Пессимист — наполовину пустым. Инженер — стакан в два раза больше, чем нужно.",
+        "— Сколько нужно математиков, чтобы вкрутить лампочку? — Один, но ему потребуется доказать, что это возможно.",
+        "Теорема: сессия сдаётся. Доказательство: по индукции. База: первая сессия сдана (когда-то). Шаг: ...",
+        "В баре сидят математик и программист. Программист: «У меня ошибка». Математик: «Докажи».",
+        "Идеальный код — это тот, который никто не читал, но все боятся удалить.",
+        "Студент сдаёт матан. Препод: «Ваш интеграл расходится». Студент: «А вы пробовали перезагрузить?»",
+        "ε может быть сколь угодно мало, но сессия — конечна."
+    ];
+    let lastJokeIndex = -1;
+    const logo = document.getElementById('oracleLogo');
+    
+    if (logo) {
+        logo.addEventListener('click', () => {
+            let idx;
+            do { idx = Math.floor(Math.random() * mathJokes.length); } while (idx === lastJokeIndex && mathJokes.length > 1);
+            lastJokeIndex = idx;
+            
+            // Создаем или обновляем всплывашку
+            let toast = document.getElementById('oracleToast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'oracleToast';
+                toast.style.cssText = 'position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#1e293b; color:#f9e2af; padding:14px 24px; border:1px solid #f9e2af; border-radius:12px; font-family:JetBrains Mono,monospace; font-size:.9rem; z-index:10000; box-shadow:0 0 20px rgba(249,226,175,0.3); max-width:90%; transition:opacity .3s; opacity:0; text-align:center;';
+                document.body.appendChild(toast);
+            }
+            toast.textContent = mathJokes[idx];
+            toast.style.opacity = '1';
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => { toast.style.opacity = '0'; }, 4000);
+        });
+    }
+
     </script>
 </body>
 </html>
