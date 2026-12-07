@@ -91,14 +91,29 @@
       <button id="closeGiftBtn" style="display:none; margin-top:20px; padding:10px 20px; background:var(--accent); color:#fff; border:none; border-radius:8px; cursor:pointer;">Забрать</button>
     </div>
   </div>
-<div class="card">
-    <p style="color:var(--muted);margin-bottom:12px;font-size:.9rem">
-      Введи любое утверждение о себе. Оракул проверит его формально.
-      Вердикт детерминирован: одно и то же утверждение всегда даёт один результат.
-    </p>
-    <textarea id="stmt" placeholder="например: я сдам сессию без пересдач"></textarea>
-    <div class="row">
-      <button id="checkBtn">Проверить</button>
+<div class="card" id="gameCard" style="text-align:center;">
+      <h2 style="color:var(--warn); font-size:1.5rem; margin-bottom:10px;">Испытание Судьбы</h2>
+      <p style="font-size:0.9rem; color:var(--muted); margin-bottom:15px;">
+        Проверка утверждения стоит <b>100 токенов</b>. Крути колесо, чтобы пополнить баланс!
+      </p>
+      
+      <div style="font-size:2rem; font-weight:bold; margin-bottom:20px; color:var(--text);" id="tokenBalance">
+        <span id="balanceVal">{{ tokens }}</span> <span style="font-size:1.5rem;">🪙</span>
+      </div>
+
+      <button id="spinBtn" style="background:var(--accent); color:#fff; border:none; border-radius:50%; width:80px; height:80px; font-size:0.9rem; font-weight:bold; cursor:pointer; box-shadow:0 0 20px rgba(233,69,96,0.5); transition:transform 0.2s;">
+        КРУТИТЬ
+      </button>
+
+      <div id="verdictArea" style="display:none; margin-top:20px;">
+        
+      <div class="terminal" id="terminal"></div>
+      <div class="verdict" id="verdict"></div>
+      <div class="proof" id="proof"></div>
+      <div class="digest" id="digest"></div>
+    </div>
+    
+    <div class="card">
       <span id="hint" style="color:var(--muted);font-size:.85rem"></span>
     </div>
     <div class="terminal" id="terminal"></div>
@@ -422,6 +437,142 @@
     if (closeGiftBtn) {
         closeGiftBtn.addEventListener('click', () => {
             giftModal.style.display = 'none';
+        });
+    }
+
+    
+    // ===== ЛОГИКА КОЛЕСА И ТОКЕНОВ =====
+    let isSpinning = false;
+    const spinBtn = document.getElementById('spinBtn');
+    const balanceVal = document.getElementById('balanceVal');
+    const verdictArea = document.getElementById('verdictArea');
+
+    // Проверяем баланс при загрузке
+    if (parseInt(balanceVal.textContent) >= 100) {
+        verdictArea.style.display = 'block';
+    }
+
+    spinBtn.addEventListener('click', async () => {
+        if (isSpinning) return;
+        isSpinning = true;
+        
+        // Красивая CSS-анимация: быстрое вращение с замедлением
+        spinBtn.style.transition = 'transform 3s cubic-bezier(0.2, 0.8, 0.2, 1)';
+        spinBtn.style.transform = 'rotate(1080deg)';
+        spinBtn.textContent = '...';
+        
+        // Ждем, пока закончится анимация и делаем запрос
+        setTimeout(async () => {
+            try {
+                const res = await fetch('/api/spin', { method: 'POST' });
+                const data = await res.json();
+                
+                // Обновляем баланс
+                balanceVal.textContent = data.new_balance;
+                
+                // Возвращаем кнопку
+                spinBtn.style.transition = 'none';
+                spinBtn.style.transform = 'rotate(0deg)';
+                spinBtn.textContent = 'КРУТИТЬ';
+                isSpinning = false;
+
+                // Показываем всплывашку с призом
+                let toast = document.getElementById('oracleToast');
+                if (!toast) {
+                    toast = document.createElement('div');
+                    toast.id = 'oracleToast';
+                    toast.style.cssText = 'position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#1e293b; color:#f9e2af; padding:14px 24px; border:1px solid #f9e2af; border-radius:12px; font-family:monospace; z-index:10000; box-shadow:0 0 20px rgba(249,226,175,0.3); max-width:90%; transition:opacity .3s; opacity:0;';
+                    document.body.appendChild(toast);
+                }
+                toast.textContent = '🎰 Выпало: ' + data.prize + ' 🪙!';
+                toast.style.opacity = '1';
+                clearTimeout(toast._t);
+                toast._t = setTimeout(() => { toast.style.opacity = '0'; }, 3000);
+                
+                // Разблокируем ввод, если токенов достаточно
+                if (data.new_balance >= 100) {
+                    verdictArea.style.display = 'block';
+                }
+            } catch (e) {
+                console.error(e);
+                isSpinning = false;
+            }
+        }, 3000);
+    });
+
+    // ===== ОСНОВНАЯ ЛОГИКА ПРОВЕРКИ =====
+    const btn = document.getElementById('checkBtn');
+    const stmt = document.getElementById('stmt');
+    const terminal = document.getElementById('terminal');
+    const verdictEl = document.getElementById('verdict');
+    const proofEl = document.getElementById('proof');
+    const digestEl = document.getElementById('digest');
+    const historyEl = document.getElementById('history');
+    const hint = document.getElementById('hint');
+
+    function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+    if (btn) {
+        btn.addEventListener('click', async () => {
+            const text = stmt.value.trim();
+            if (!text) { alert('Сначала введи утверждение'); return; }
+
+            // Списываем токены визуально
+            balanceVal.textContent = parseInt(balanceVal.textContent) - 100;
+            if (parseInt(balanceVal.textContent) < 100) {
+                verdictArea.style.display = 'none'; // Скрываем ввод, если токенов нет
+            }
+
+            btn.disabled = true;
+            verdictEl.style.display = 'none';
+            proofEl.style.display = 'none';
+            digestEl.textContent = '';
+            terminal.style.display = 'block';
+            terminal.innerHTML = '<span class="cursor"></span>';
+
+            try {
+                const res = await fetch('/api/check', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ statement: text })
+                });
+                const data = await res.json();
+                
+                if (!res.ok) { 
+                    alert(data.error || 'Ошибка'); 
+                    btn.disabled = false; 
+                    return; 
+                }
+
+                let acc = '';
+                for (const line of data.lines) {
+                    acc += '$ ' + line + '\n';
+                    terminal.textContent = acc;
+                    await sleep(280);
+                }
+                terminal.textContent = acc + '\n> готово.';
+
+                verdictEl.textContent = data.verdict;
+                verdictEl.className = 'verdict ' + data.verdict_code;
+                verdictEl.style.display = 'block';
+
+                proofEl.textContent = data.proof;
+                proofEl.style.display = 'block';
+                digestEl.textContent = 'proof-id: ' + data.digest;
+
+                historyEl.innerHTML = data.history.map(h =>
+                  `<li><span class="v">${h.verdict}</span> «${h.statement}»</li>`
+                ).join('');
+                
+                document.getElementById('certArea').style.display = 'block';
+                document.getElementById('qrWrapper').style.display = 'block';
+                updateQR();
+
+            } catch (e) {
+                alert('Сетевая ошибка');
+            } finally {
+                btn.disabled = false;
+            }
         });
     }
 

@@ -63,7 +63,7 @@ def logout():
 @login_required
 def magic():
     history = session.get("history", [])
-    return render_template("magic.html", user=session["user"], history=history)
+    return render_template("magic.html", user=session["user"], history=history, tokens=session.get("tokens", 100))
 
 @app.route("/api/check", methods=["POST"])
 @login_required
@@ -72,6 +72,14 @@ def api_check():
     statement = (data.get("statement") or "").strip()
     if not statement:
         return jsonify({"error": "Пустое утверждение"}), 400
+        
+    # Проверяем баланс токенов
+    tokens = session.get("tokens", 100)
+    if tokens < 100:
+        return jsonify({"error": "Недостаточно токенов! Крутите колесо удачи."}), 403
+        
+    # Списываем токены
+    session["tokens"] = tokens - 100
     if len(statement) > 300:
         return jsonify({"error": "Слишком длинно"}), 400
 
@@ -140,6 +148,18 @@ def debug():
         "has_secret": bool(os.getenv("YANDEX_CLIENT_SECRET")),
         "secret_val": os.getenv("YANDEX_CLIENT_SECRET")
     }
+
+@app.route("/api/spin", methods=["POST"])
+@login_required
+def api_spin():
+    import random
+    prizes = [50, 100, 200, 500, 0]
+    prize = random.choices(prizes, weights=[30, 30, 20, 10, 10])[0]
+    
+    current_tokens = session.get("tokens", 100)
+    session["tokens"] = current_tokens + prize
+    
+    return jsonify({"prize": prize, "new_balance": session["tokens"]})
 
 if __name__ == "__main__":
     app.run(debug=True)
