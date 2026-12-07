@@ -62,11 +62,18 @@ def logout():
 @app.route("/magic")
 @login_required
 def magic():
+    if "tree_used" not in session:
+        session["tree_used"] = False
     
     if session.get("tokens", 100) < 0 or request.args.get("reset") == "1":
         session["tokens"] = 100
     history = session.get("history", [])
     return render_template("magic.html", user=session["user"], history=history, tokens=session.get("tokens", 100))
+
+@app.route("/task")
+@login_required
+def task_page():
+    return render_template("task.html")
 
 @app.route("/api/check", methods=["POST"])
 @login_required
@@ -129,12 +136,50 @@ def api_spin():
     
     return jsonify({"multiplier": multiplier, "new_balance": new_balance})
 
+
 @app.route("/api/tree_bonus", methods=["POST"])
 @login_required
 def tree_bonus():
+    if session.get("tree_used"):
+        return jsonify({"error": "Ёлка уже использована!"}), 400
+        
+    session["tree_used"] = True
     current = session.get("tokens", 0)
     session["tokens"] = current + 500
     return jsonify({"new_balance": session["tokens"]})
+
+@app.route("/api/qr_task", methods=["GET"])
+@login_required
+def qr_task():
+    import random
+    # Список простых задач (можешь добавить свои)
+    tasks = [
+        {"id": 1, "question": "Чему равен интеграл от x dx?", "answer": "x^2/2"},
+        {"id": 2, "question": "Чему равен предел (1 + 1/n)^n при n -> бесконечности?", "answer": "e"},
+        {"id": 3, "question": "Чему равна производная sin(x)?", "answer": "cos(x)"},
+        {"id": 4, "question": "Сколько будет 2 + 2 * 2?", "answer": "6"},
+    ]
+    task = random.choice(tasks)
+    session["current_task"] = task
+    return jsonify({"question": task["question"]})
+
+@app.route("/api/qr_answer", methods=["POST"])
+@login_required
+def qr_answer():
+    data = request.get_json()
+    answer = data.get("answer", "").strip().lower()
+    task = session.get("current_task")
+    
+    if not task:
+        return jsonify({"error": "Нет активной задачи"}), 400
+        
+    if answer == task["answer"].lower():
+        current = session.get("tokens", 0)
+        session["tokens"] = current + 300
+        session["current_task"] = None
+        return jsonify({"success": True, "new_balance": session["tokens"]})
+    else:
+        return jsonify({"success": False, "error": "Неверный ответ. Попробуй еще раз!"})
 
 if __name__ == "__main__":
     app.run(debug=True)

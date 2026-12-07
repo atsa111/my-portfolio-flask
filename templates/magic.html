@@ -320,13 +320,16 @@
         });
     }
 
-    // ===== QR =====
+    // ===== QR-КОД (МАТЕМАТИЧЕСКАЯ ЗАДАЧА) =====
     function updateQR() {
-        const jokesList = ["Анекдот 1", "Анекдот 2"]; // Замени на свои
-        const rndJoke = jokesList[Math.floor(Math.random() * jokesList.length)];
-        const url = "https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(rndJoke);
+        // Генерируем QR, который ведет на страницу /task
+        const url = "https://my-portfolio-flask-vctj.onrender.com/task";
+        const qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(url);
         const div = document.getElementById('qrcode');
-        if (div) div.innerHTML = `<img src="${url}" alt="QR" style="border-radius:8px; border:4px solid #fff;">`;
+        if (div) {
+            div.innerHTML = `<img src="${qrUrl}" alt="QR" style="border-radius:8px; border:4px solid #fff;">`;
+        }
+    }" alt="QR" style="border-radius:8px; border:4px solid #fff;">`;
     }
 
     // ===== СЕРТИФИКАТ =====
@@ -361,7 +364,8 @@
     }
 
     
-    // ===== ПАСХАЛКА С ЁЛКОЙ (500 ТОКЕНОВ) =====
+    
+    // ===== ПАСХАЛКА С ЁЛКОЙ =====
     const treeEl = document.getElementById('tree');
     if (treeEl) {
         treeEl.style.pointerEvents = 'auto';
@@ -372,15 +376,15 @@
                 const res = await fetch('/api/tree_bonus', { method: 'POST' });
                 const data = await res.json();
                 
+                if (!res.ok) {
+                    alert(data.error || 'Ошибка');
+                    return;
+                }
+                
                 if (data.new_balance !== undefined) {
-                    // 1. Обновляем ГЛОБАЛЬНУЮ переменную currentTokens (важно!)
                     currentTokens = data.new_balance;
+                    document.getElementById('balanceVal').textContent = currentTokens;
                     
-                    // 2. Обновляем текст на экране
-                    const balanceVal = document.getElementById('balanceVal');
-                    if (balanceVal) balanceVal.textContent = currentTokens;
-                    
-                    // 3. Показываем сообщение
                     let toast = document.getElementById('treeToast');
                     if (!toast) {
                         toast = document.createElement('div');
@@ -393,12 +397,6 @@
                     clearTimeout(toast._t);
                     toast._t = setTimeout(() => { toast.style.opacity = '0'; }, 3000);
                     
-                    // 4. Анимация
-                    treeEl.style.transition = 'transform 0.3s';
-                    treeEl.style.transform = 'scale(1.3) rotate(10deg)';
-                    setTimeout(() => { treeEl.style.transform = 'scale(1) rotate(0deg)'; }, 300);
-                    
-                    // 5. Обновляем интерфейс (показываем поле ввода, если нужно)
                     if (typeof updateUI === 'function') updateUI();
                 }
             } catch (e) {
@@ -406,7 +404,6 @@
             }
         });
     }
-
-    </script>
+</script>
 </body>
 </html>
