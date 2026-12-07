@@ -360,10 +360,11 @@
         });
     }
 
+    
     // ===== ПАСХАЛКА С ЁЛКОЙ (500 ТОКЕНОВ) =====
     const treeEl = document.getElementById('tree');
     if (treeEl) {
-        treeEl.style.pointerEvents = 'auto'; // Разрешаем клики
+        treeEl.style.pointerEvents = 'auto';
         treeEl.style.cursor = 'pointer';
         
         treeEl.addEventListener('click', async () => {
@@ -372,11 +373,14 @@
                 const data = await res.json();
                 
                 if (data.new_balance !== undefined) {
-                    // Обновляем баланс на экране
-                    const balanceVal = document.getElementById('balanceVal');
-                    if (balanceVal) balanceVal.textContent = data.new_balance;
+                    // 1. Обновляем ГЛОБАЛЬНУЮ переменную currentTokens (важно!)
+                    currentTokens = data.new_balance;
                     
-                    // Показываем красивый тост
+                    // 2. Обновляем текст на экране
+                    const balanceVal = document.getElementById('balanceVal');
+                    if (balanceVal) balanceVal.textContent = currentTokens;
+                    
+                    // 3. Показываем сообщение
                     let toast = document.getElementById('treeToast');
                     if (!toast) {
                         toast = document.createElement('div');
@@ -389,12 +393,12 @@
                     clearTimeout(toast._t);
                     toast._t = setTimeout(() => { toast.style.opacity = '0'; }, 3000);
                     
-                    // Анимация ёлки
+                    // 4. Анимация
                     treeEl.style.transition = 'transform 0.3s';
                     treeEl.style.transform = 'scale(1.3) rotate(10deg)';
                     setTimeout(() => { treeEl.style.transform = 'scale(1) rotate(0deg)'; }, 300);
                     
-                    // Обновляем логику (если токенов стало >= 100, показываем поле ввода)
+                    // 5. Обновляем интерфейс (показываем поле ввода, если нужно)
                     if (typeof updateUI === 'function') updateUI();
                 }
             } catch (e) {
