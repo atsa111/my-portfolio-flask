@@ -1,240 +1,138 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
-<title>Детектор лжи · Ацамаз Чочиев</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --bg:#0f172a; --surface:#1e293b; --text:#e2e8f0; --muted:#94a3b8;
-    --accent:#e94560; --ok:#a6e3a1; --bad:#f38ba8; --warn:#f9e2af;
-    --border:#334155;
-  }
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
-       min-height:100vh;display:flex;flex-direction:column;align-items:center;
-       padding:40px 20px;line-height:1.6}
-  .wrap{max-width:760px;width:100%}
-  header{display:flex;justify-content:space-between;align-items:center;
-         margin-bottom:30px;flex-wrap:wrap;gap:12px}
-  h1{font-size:1.8rem}
-  h1 span{color:var(--accent)}
-  .user{font-size:.85rem;color:var(--muted)}
-  .user a{color:var(--accent);text-decoration:none;margin-left:10px}
-  .card{background:var(--surface);border:1px solid var(--border);
-        border-radius:14px;padding:24px;margin-bottom:22px}
-  textarea{width:100%;min-height:90px;resize:vertical;background:#0b1220;
-           color:var(--text);border:1px solid var(--border);border-radius:10px;
-           padding:14px;font-family:'JetBrains Mono',monospace;font-size:.95rem}
-  textarea:focus{outline:none;border-color:var(--accent)}
-  .row{display:flex;gap:12px;margin-top:14px;align-items:center;flex-wrap:wrap}
-  button{background:var(--accent);color:#fff;border:none;border-radius:10px;
-         padding:12px 22px;font-size:.95rem;font-weight:600;cursor:pointer;
-         font-family:inherit;transition:.2s}
-  button:hover:not(:disabled){background:#d13a52;transform:translateY(-1px)}
-  button:disabled{opacity:.5;cursor:not-allowed}
-  .terminal{background:#181825;border:1px solid var(--border);border-radius:10px;
-            padding:18px;font-family:'JetBrains Mono',monospace;font-size:.85rem;
-            min-height:120px;color:var(--ok);white-space:pre-wrap;margin-top:16px;
-            display:none}
-  .terminal .cursor{display:inline-block;width:8px;height:1em;background:var(--ok);
-                    animation:blink 1s steps(1) infinite;vertical-align:middle}
-  @keyframes blink{50%{opacity:0}}
-  .verdict{font-size:1.5rem;font-weight:700;margin:8px 0 14px;display:none}
-  .verdict.proved{color:var(--ok)}
-  .verdict.refuted{color:var(--bad)}
-  .verdict.godel{color:var(--warn)}
-  .proof{font-family:'JetBrains Mono',monospace;font-size:.9rem;
-         color:var(--text);line-height:1.7;display:none}
-  .digest{font-size:.75rem;color:var(--muted);margin-top:12px;
-          font-family:'JetBrains Mono',monospace}
-  .history{font-size:.9rem}
-  .history li{list-style:none;padding:8px 0;border-bottom:1px solid var(--border)}
-  .history li:last-child{border:none}
-  .history .v{font-weight:600;margin-right:6px}
-  .back{display:inline-block;margin-top:10px;color:var(--muted);
-        text-decoration:none;font-size:.9rem}
-  .back:hover{color:var(--accent)}
-</style>
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Детектор лжи</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#0f172a; --surface:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#e94560; --border:#334155; --ok:#a6e3a1; --bad:#f38ba8; }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); display:flex; justify-content:center; padding:40px 20px; min-height:100vh; }
+        .wrap { width:100%; max-width:700px; }
+        header { display:flex; justify-content:space-between; align-items:center; margin-bottom:30px; }
+        .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:24px; margin-bottom:22px; text-align:center; }
+        .btn { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:10px 20px; cursor:pointer; font-weight:bold; }
+        .btn:disabled { opacity:0.5; }
+        textarea, input { width:100%; padding:12px; border-radius:8px; border:1px solid var(--border); background:#0b1220; color:#fff; margin-bottom:10px; }
+        .wheel { width:120px; height:120px; border-radius:50%; border:4px solid var(--accent); background:conic-gradient(var(--accent) 0deg 90deg, #334155 90deg 180deg, var(--accent) 180deg 270deg, #334155 270deg 360deg); margin:0 auto 20px; transition:transform 3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        .hidden { display:none; }
+    </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1 id="oracleLogo" style="cursor:pointer; user-select:none;" title="Нажми для совета">Детектор лжи <span>∎</span></h1>
-    <div class="user">
-      {{ user.name }}<a href="{{ url_for('logout') }}">выйти</a>
+    <canvas id="snowCanvas" style="position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:-1;"></canvas>
+    <div id="tree" style="position:fixed; bottom:10px; right:10px; font-size:60px; cursor:pointer; z-index:10;">🎄</div>
+
+    <div class="wrap">
+        <header>
+            <h1>Детектор лжи</h1>
+            <a href="{{ url_for('logout') }}" style="color:var(--accent)">Выйти</a>
+        </header>
+
+        <div class="card">
+            <h2 style="margin-bottom:10px;">Баланс: <span id="balance">{{ tokens }}</span> 🪙</h2>
+            <div class="wheel" id="wheel"></div>
+            <button class="btn" id="spinBtn">🎰 Spin</button>
+        </div>
+
+        <div class="card" id="gameArea">
+            <textarea id="stmt" placeholder="Введи утверждение..."></textarea>
+            <button class="btn" id="checkBtn">Го (100 🪙)</button>
+        </div>
+
+        <div class="card hidden" id="resultArea">
+            <h2 id="verdict" style="margin-bottom:10px;"></h2>
+            <p id="proof" style="font-family:monospace; font-size:0.9rem; margin-bottom:20px;"></p>
+            
+            <p style="font-size:0.9rem; color:var(--muted); margin-bottom:10px;">Отсканируй телефоном, чтобы решить задачу и получить 300 🪙</p>
+            <div id="qrcode" style="background:#fff; padding:10px; display:inline-block; border-radius:10px;"></div>
+        </div>
     </div>
-  </header>
-  <div class="card" style="text-align:center;">
-    <h2 style="color:var(--warn); font-size:1.5rem; margin-bottom:10px;">Испытание Судьбы</h2>
-    <div style="font-size:2.5rem; font-weight:bold; margin-bottom:20px;" id="tokenBalance">
-      <span id="balanceVal">{{ tokens }}</span> <span style="font-size:1.5rem;">🪙</span>
-    </div>
 
-    <div style="display:flex; justify-content:center; margin-bottom:20px;">
-      <div id="wheel" style="width:120px; height:120px; border-radius:50%; border:4px solid var(--accent); background:conic-gradient(var(--accent) 0deg 90deg, #334155 90deg 180deg, var(--accent) 180deg 270deg, #334155 270deg 360deg); transition:transform 3s cubic-bezier(0.2, 0.8, 0.2, 1); box-shadow:0 0 20px rgba(233,69,96,0.5);"></div>
-    </div>
-
-    <button id="spinBtn" style="background:var(--primary); border:1px solid var(--accent); color:var(--text); padding:10px 25px; border-radius:20px; font-weight:bold; cursor:pointer; margin-bottom:30px;">
-      🎰 Spin
-    </button>
-
-    <div id="verdictArea" style="display:none; border-top:1px solid var(--border); padding-top:20px;">
-      <textarea id="stmt" placeholder="Введи утверждение о себе..."></textarea>
-      <div style="display:flex; justify-content:center; margin-top:15px;">
-        <button id="checkBtn" style="padding:10px 30px; font-size:0.9rem;">Го</button>
-      </div>
-    </div>
-    
-    <div class="terminal" id="terminal"></div>
-    <div class="verdict" id="verdict"></div>
-    <div class="proof" id="proof"></div>
-    
-    <div id="qrWrapper" style="display:none; margin-top:20px;">
-      <p style="font-size:.85rem; color:var(--muted);">Отсканируй QR или реши задачу ниже, чтобы получить +300 токенов:</p>
-      <div id="qrcode" style="display:flex; justify-content:center; margin-bottom:10px;"></div>
-      
-      <div id="mathTaskArea" style="background:#1e293b; padding:15px; border-radius:10px;">
-        <p id="taskQuestion" style="font-family:monospace; margin-bottom:10px;">Загрузка...</p>
-        <input type="text" id="taskAnswer" placeholder="Ответ" style="padding:8px; width:80%; border-radius:5px; border:1px solid var(--border); background:#0b1220; color:#fff;">
-        <button id="taskSubmitBtn" style="padding:8px 15px;">ОК</button>
-        <p id="taskMsg" style="margin-top:10px;"></p>
-      </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <h3 style="margin-bottom:10px;font-size:1rem">История</h3>
-    <ul class="history" id="history">
-      {% for h in history %}
-      <li><span class="v">{{ h.verdict }}</span> «{{ h.statement }}»</li>
-      {% endfor %}
-    </ul>
-  </div>
-  
-  <a class="back" href="{{ url_for('index') }}">← на главную</a>
-</div>
-
-<canvas id="snowCanvas" style="position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:9998;"></canvas>
-<div id="tree" style="position:fixed; bottom:10px; right:10px; font-size:60px; z-index:9999; cursor:pointer; filter: drop-shadow(0 0 10px #a6e3a1);">🎄</div>
-
-<script>
-  let currentTokens = parseInt("{{ tokens }}");
-  const balanceVal = document.getElementById('balanceVal');
-  const verdictArea = document.getElementById('verdictArea');
-
-  function updateUI() {
-    balanceVal.textContent = currentTokens;
-    if (currentTokens >= 100) verdictArea.style.display = 'block';
-    else verdictArea.style.display = 'none';
-  }
-  updateUI();
-
-  // Ёлка (1 раз)
-  document.getElementById('tree').addEventListener('click', async () => {
-    const res = await fetch('/api/tree_bonus', { method: 'POST' });
-    const data = await res.json();
-    if (res.ok) {
-      currentTokens = data.new_balance;
-      updateUI();
-      alert('🎄 +500 токенов!');
-    } else {
-      alert(data.error);
-    }
-  });
-
-  // Колесо
-  document.getElementById('spinBtn').addEventListener('click', async () => {
-    const res = await fetch('/api/spin', { method: 'POST' });
-    const data = await res.json();
-    currentTokens = data.new_balance;
-    updateUI();
-    alert(data.multiplier > 0 ? 'x' + data.multiplier + ' Бонус!' : 'Сгорело!');
-  });
-
-  // Проверка
-  document.getElementById('checkBtn').addEventListener('click', async () => {
-    const text = document.getElementById('stmt').value;
-    const res = await fetch('/api/check', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ statement: text })
-    });
-    const data = await res.json();
-    if (res.ok) {
-      currentTokens -= 100;
-      updateUI();
-      document.getElementById('verdict').textContent = data.verdict;
-      document.getElementById('verdict').style.display = 'block';
-      document.getElementById('proof').textContent = data.proof;
-      document.getElementById('proof').style.display = 'block';
-      
-      // Показываем QR и задачу
-      document.getElementById('qrWrapper').style.display = 'block';
-      document.getElementById('qrcode').innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=MathTask">';
-      
-      // Грузим задачу
-      const taskRes = await fetch('/api/get_task');
-      const taskData = await taskRes.json();
-      document.getElementById('taskQuestion').textContent = taskData.question;
-    }
-  });
-
-  // Проверка ответа на задачу
-  document.getElementById('taskSubmitBtn').addEventListener('click', async () => {
-    const ans = document.getElementById('taskAnswer').value;
-    const res = await fetch('/api/check_task', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ answer: ans })
-    });
-    const data = await res.json();
-    if (data.success) {
-      currentTokens = data.new_balance;
-      updateUI();
-      document.getElementById('taskMsg').textContent = '✅ +300 токенов!';
-      document.getElementById('taskMsg').style.color = '#a6e3a1';
-    } else {
-      document.getElementById('taskMsg').textContent = '❌ ' + data.error;
-      document.getElementById('taskMsg').style.color = '#f38ba8';
-    }
-  });
-
-  // Снег
-  (function() {
-    const canvas = document.getElementById('snowCanvas');
-    const ctx = canvas.getContext('2d');
-    let flakes = [];
-    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
-    window.addEventListener('resize', resize); resize();
-    for (let i = 0; i < 80; i++) flakes.push({x: Math.random()*canvas.width, y: Math.random()*canvas.height, r: Math.random()*2+1, vy: Math.random()*1+0.5, vx: Math.random()-0.5});
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#fff';
-      flakes.forEach(f => {
-        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2); ctx.fill();
-        f.y += f.vy; f.x += f.vx;
-        if (f.y > canvas.height) { f.y = -5; f.x = Math.random()*canvas.width; }
-        if (f.x > canvas.width) f.x = 0;
-        if (f.x < 0) f.x = canvas.width;
-      });
-      requestAnimationFrame(draw);
-    }
-    draw();
-  })();
-
-    // ===== QR-КОД (ВЕДЕТ НА ЗАДАЧУ) =====
-    function updateQR() {
+    <script>
+        let tokens = parseInt("{{ tokens }}");
         const code = "{{ session_code }}";
-        const url = "https://my-portfolio-flask-vctj.onrender.com/task/" + code;
-        const qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(url);
-        const div = document.getElementById('qrcode');
-        if (div) {
-            div.innerHTML = `<img src="${qrUrl}" alt="QR" style="border-radius:8px; border:4px solid #fff;">`;
-        }
-    }
+        const balEl = document.getElementById('balance');
 
+        function updateUI() {
+            balEl.textContent = tokens;
+            if (tokens < 100) {
+                document.getElementById('checkBtn').disabled = true;
+                document.getElementById('checkBtn').textContent = 'Нет токенов';
+            } else {
+                document.getElementById('checkBtn').disabled = false;
+                document.getElementById('checkBtn').textContent = 'Го (100 🪙)';
+            }
+        }
+        updateUI();
+
+        // Ёлка
+        document.getElementById('tree').addEventListener('click', async () => {
+            const res = await fetch('/api/tree_bonus', { method: 'POST' });
+            const data = await res.json();
+            if (res.ok) { tokens = data.new_balance; updateUI(); alert('🎄 +500!'); }
+            else alert(data.error);
+        });
+
+        // Колесо
+        document.getElementById('spinBtn').addEventListener('click', async () => {
+            const wheel = document.getElementById('wheel');
+            wheel.style.transform = `rotate(${Math.random()*1000 + 1440}deg)`;
+            
+            setTimeout(async () => {
+                const res = await fetch('/api/spin', { method: 'POST' });
+                const data = await res.json();
+                tokens = data.new_balance;
+                updateUI();
+            }, 3000);
+        });
+
+        // Проверка
+        document.getElementById('checkBtn').addEventListener('click', async () => {
+            const text = document.getElementById('stmt').value;
+            if (!text) return;
+
+            const res = await fetch('/api/check', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ statement: text })
+            });
+            const data = await res.json();
+            
+            if (res.ok) {
+                tokens = data.new_balance;
+                updateUI();
+                document.getElementById('resultArea').classList.remove('hidden');
+                document.getElementById('verdict').textContent = data.verdict;
+                document.getElementById('proof').textContent = data.proof;
+                
+                // Генерируем QR
+                const url = window.location.origin + "/task/" + code;
+                document.getElementById('qrcode').innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(url)}" />`;
+            } else {
+                alert(data.error);
+            }
+        });
+
+        // Снег
+        (function() {
+            const canvas = document.getElementById('snowCanvas');
+            const ctx = canvas.getContext('2d');
+            let flakes = [];
+            function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+            window.addEventListener('resize', resize); resize();
+            for (let i = 0; i < 80; i++) flakes.push({x: Math.random()*canvas.width, y: Math.random()*canvas.height, r: Math.random()*2+1, vy: Math.random()*1+0.5, vx: Math.random()-0.5});
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = 'rgba(255,255,255,0.7)';
+                flakes.forEach(f => {
+                    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2); ctx.fill();
+                    f.y += f.vy; f.x += f.vx;
+                    if (f.y > canvas.height) { f.y = -5; f.x = Math.random()*canvas.width; }
+                });
+                requestAnimationFrame(draw);
+            }
+            draw();
+        })();
     </script>
 </body>
 </html>

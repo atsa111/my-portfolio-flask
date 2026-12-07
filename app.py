@@ -25,6 +25,42 @@ yandex = oauth.register(
     client_kwargs={"scope": "login:email login:info"},
 )
 
+
+import sqlite3
+import uuid
+import random
+
+# Создаем базу данных
+def init_db():
+    conn = sqlite3.connect('oracle.db')
+    c = conn.cursor()
+    c.execute("""CREATE TABLE IF NOT EXISTS sessions 
+                 (code TEXT PRIMARY KEY, user_id TEXT, tokens INTEGER, task_q TEXT, task_a TEXT)""")
+    conn.commit()
+    conn.close()
+
+init_db()
+
+def get_db_session(code):
+    conn = sqlite3.connect('oracle.db')
+    c = conn.cursor()
+    c.execute("SELECT tokens, task_q, task_a FROM sessions WHERE code=?", (code,))
+    row = c.fetchone()
+    conn.close()
+    if row:
+        return {"tokens": row[0], "task_q": row[1], "task_a": row[2]}
+    return None
+
+def update_db_session(code, tokens=None, task_q=None, task_a=None):
+    conn = sqlite3.connect('oracle.db')
+    c = conn.cursor()
+    if tokens is not None:
+        c.execute("UPDATE sessions SET tokens=? WHERE code=?", (tokens, code))
+    if task_q is not None:
+        c.execute("UPDATE sessions SET task_q=?, task_a=? WHERE code=?", (task_q, task_a, code))
+    conn.commit()
+    conn.close()
+
 def login_required(f):
     @wraps(f)
     def wrapper(*args, **kwargs):
@@ -62,124 +98,116 @@ def logout():
 @app.route("/magic")
 @login_required
 def magic():
-    import uuid
-    if "session_code" not in session:
-        session["session_code"] = str(uuid.uuid4())[:8]
-
-    if "tree_used" not in session:
-        session["tree_used"] = False
+    user_id = session["user"]["id"]
+    code = session.get("session_code")
     
-    if session.get("tokens", 100) < 0 or request.args.get("reset") == "1":
-        session["tokens"] = 100
+    # Если нет кода, генерируем новый и создаем запись в базе
+    if not code:
+        code = str(uuid.uuid4())[:6]
+        session["session_code"] = code
+        conn = sqlite3.connect('oracle.db')
+        c = conn.cursor()
+        c.execute("INSERT OR REPLACE INTO sessions (code, user_id, tokens) VALUES (?, ?, ?)", (code, user_id, 100))
+        conn.commit()
+        conn.close()
+    
+    db_data = get_db_session(code)
+    tokens = db_data["tokens"] if db_data else 100
     history = session.get("history", [])
-    return render_template("magic.html", user=session["user"], history=history, tokens=session.get("tokens", 100), session_code=session.get("session_code"))
+    return render_template("magic.html", user=session["user"], history=history, tokens=tokens, session_code=code)
 
+# --- ИГРОВЫЕ МАРШРУТЫ ---
+
+@app.route("/api/spin", methods=["POST"])
+@login_required
+def api_spin():
+    code = session.get("session_code")
+    db_data = get_db_session(code)
+    current = db_data["tokens"] if db_data else 0
+    
+    if current <= 0:
+        new_balance = 100
+    else:
+        multiplier = random.choices([2, 3, 5, 0], weights=[40, 25, 10, 25])[0]
+        new_balance = current * multiplier if multiplier > 0 else 0
+        
+    update_db_session(code, tokens=new_balance)
+    return jsonify({"new_balance": new_balance})
+
+@app.route("/api/tree_bonus", methods=["POST"])
+@login_required
+def api_tree_bonus():
+    code = session.get("session_code")
+    if session.get("tree_used"):
+        return jsonify({"error": "Ёлка использована"}), 400
+    session["tree_used"] = True
+    
+    db_data = get_db_session(code)
+    current = db_data["tokens"] if db_data else 0
+    update_db_session(code, tokens=current+500)
+    return jsonify({"new_balance": current+500})
 
 @app.route("/api/check", methods=["POST"])
 @login_required
 def api_check():
     data = request.get_json(silent=True) or {}
     statement = (data.get("statement") or "").strip()
-    if not statement:
-        return jsonify({"error": "Пустое утверждение"}), 400
+    if not statement: return jsonify({"error": "Пусто"}), 400
         
-    tokens = session.get("tokens", 100)
-    if tokens < 100:
-        return jsonify({"error": "Недостаточно токенов! Крутите колесо."}), 403
-    session["tokens"] = tokens - 100
+    code = session.get("session_code")
+    db_data = get_db_session(code)
+    current = db_data["tokens"] if db_data else 0
+    
+    if current < 100:
+        return jsonify({"error": "Мало токенов"}), 403
         
-    # Проверяем баланс токенов
-    tokens = session.get("tokens", 100)
-    if tokens < 100:
-        return jsonify({"error": "Недостаточно токенов! Крутите колесо удачи."}), 403
-        
-    # Списываем токены
-    session["tokens"] = tokens - 100
-    if len(statement) > 300:
-        return jsonify({"error": "Слишком длинно"}), 400
-
+    update_db_session(code, tokens=current-100)
+    
+    # Генерируем задачу для QR
+    tasks = [("sin(x)?", "cos(x)"), ("2+2*2?", "6"), ("(1+1/n)^n?", "e"), ("int x dx?", "x^2/2")]
+    q, a = random.choice(tasks)
+    update_db_session(code, task_q=q, task_a=a)
+    
     user_id = session["user"]["id"]
-    session["tokens"] = session.get("tokens", 100) - 100
-    session.modified = True
-    code, label, digest = oracle.verdict_for(user_id, statement)
-    proof = oracle.make_proof(code, statement, digest)
+    code_verdict, label, digest = oracle.verdict_for(user_id, statement)
+    proof = oracle.make_proof(code_verdict, statement, digest)
     lines = oracle.check_lines(digest)
-
+    
     history = session.get("history", [])
-    history.append({"statement": statement, "verdict": label, "code": code})
+    history.append({"statement": statement, "verdict": label, "code": code_verdict})
     session["history"] = history[-10:]
 
     return jsonify({
-        "verdict_code": code,
-        "verdict": label,
-        "proof": proof,
-        "lines": lines,
-        "digest": digest[:12],
-        "history": session["history"],
+        "verdict_code": code_verdict, "verdict": label, "proof": proof,
+        "lines": lines, "digest": digest[:12], "history": session["history"],
+        "new_balance": current-100
     })
 
-
-
-
-@app.route("/api/spin", methods=["POST"])
-@login_required
-def api_spin():
-    import random
-    # Выбор: (множитель, вес вероятности)
-    choices = [2, 3, 5, 0]
-    weights = [40, 25, 10, 25] 
-    multiplier = random.choices(choices, weights=weights)[0]
-    
-    current = session.get("tokens", 100)
-    new_balance = current * multiplier if multiplier > 0 else 0
-    session["tokens"] = new_balance
-    
-    return jsonify({"multiplier": multiplier, "new_balance": new_balance})
-
-
-
-
-    else:
-        return jsonify({"success": False, "error": "Неверный ответ. Попробуй еще раз!"})
-
-@app.route("/api/tree_bonus", methods=["POST"])
-@login_required
-def tree_bonus():
-    if session.get("tree_used"):
-        return jsonify({"error": "Ёлка уже использована!"}), 400
-    session["tree_used"] = True
-    current = session.get("tokens", 0)
-    session["tokens"] = current + 500
-    return jsonify({"new_balance": session["tokens"]})
-
-
-    else:
-        return jsonify({"success": False, "error": "Неверный ответ!"})
+# --- МАРШРУТЫ ДЛЯ ТЕЛЕФОНА (БЕЗ ЛОГИНА) ---
 
 @app.route("/task/<code>")
 def task_page(code):
     return render_template("task.html", code=code)
 
-@app.route("/api/task/<code>", methods=["GET"])
-def get_task_api(code):
-    import random
-    # В реальности тут надо искать сессию по коду. 
-    # Для простоты мы просто отдаем задачу.
-    tasks = [
-        {"question": "Чему равна производная sin(x)?", "answer": "cos(x)"},
-        {"question": "Чему равен интеграл от x dx?", "answer": "x^2/2"},
-        {"question": "Сколько будет 2 + 2 * 2?", "answer": "6"},
-        {"question": "Чему равен предел (1 + 1/n)^n?", "answer": "e"}
-    ]
-    task = random.choice(tasks)
-    return jsonify({"question": task["question"]})
+@app.route("/api/task/<code>")
+def get_task(code):
+    db_data = get_db_session(code)
+    if not db_data: return jsonify({"error": "Неверный код"}), 404
+    return jsonify({"question": db_data["task_q"]})
 
 @app.route("/api/check_task/<code>", methods=["POST"])
-def check_task_api(code):
-    # Тут должна быть проверка ответа и начисление токенов по коду
-    # Но так как мы используем стандартные сессии, мы просто возвращаем успех.
-    # (В полноценной версии тут была бы база данных)
-    return jsonify({"success": True, "msg": "Верно! +300 токенов начислено (привяжите к базе)"})
+def check_task(code):
+    data = request.get_json()
+    ans = data.get("answer", "").strip().lower()
+    db_data = get_db_session(code)
+    
+    if not db_data: return jsonify({"error": "Код не найден"}), 404
+    
+    if ans == db_data["task_a"].lower():
+        new_bal = db_data["tokens"] + 300
+        update_db_session(code, tokens=new_bal)
+        return jsonify({"success": True})
+    return jsonify({"success": False, "error": "Неверно"})
 
 if __name__ == "__main__":
     app.run(debug=True)
