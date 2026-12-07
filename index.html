@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ацамаз Чочиев | Математика & Код</title>
+    <meta name="description" content="Ацамаз Чочиев — студент 2 курса СПбГУ (матмех, программная инженерия). Python, C, Kotlin. Портфолио проектов.">
+    <meta name="author" content="Ацамаз Чочиев">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Ацамаз Чочиев | Математика & Код">
+    <meta property="og:description" content="Студент СПбГУ. Пишу на Python, C, Kotlin. Портфолио проектов.">
+    <meta property="og:image" content="https://atsa111.github.io/my-portfolio/photo.jpg">
+    <meta property="og:url" content="https://atsa111.github.io/my-portfolio/">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Ацамаз Чочиев | Математика & Код">
+    <meta name="twitter:description" content="Студент СПбГУ. Пишу на Python, C, Kotlin. Портфолио проектов.">
+    <meta name="twitter:image" content="https://atsa111.github.io/my-portfolio/photo.jpg">
+
+    <!-- Шрифты -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Иконки -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg: #f8f9fa;
+            --surface: #ffffff;
+            --text-main: #1a1a2e;
+            --text-muted: #6c757d;
+            --primary: #16213e;
+            --accent: #e94560;
+            --code-bg: #1e1e2e;
+            --code-text: #cdd6f4;
+            --border: #e9ecef;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.6;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        a { text-decoration: none; color: inherit; }
+
+        /* --- НАВИГАЦИЯ --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 25px 0;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .logo {
+            font-weight: 700;
+            font-size: 1.4rem;
+            letter-spacing: -0.5px;
+            color: var(--primary);
+        }
+
+        .logo span { color: var(--accent); }
+
+        nav ul {
+            display: flex;
+            gap: 30px;
+            list-style: none;
+        }
+
+        nav a {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: color 0.3s;
+        }
+
+        nav a:hover { color: var(--accent); }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .lang-btn, .theme-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--primary);
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+        .lang-btn:hover, .theme-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* --- ГЛАВНЫЙ ЭКРАН --- */
+        .hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 60px 0;
+            gap: 40px;
+        }
+
+        .hero-text { flex: 1; }
+
+        .hero-tag {
+            display: inline-block;
+            background: rgba(233, 69, 96, 0.1);
+            color: var(--accent);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .hero h1 {
+            font-size: 4rem;
+            line-height: 1.1;
+            color: var(--primary);
+            margin-bottom: 20px;
+            letter-spacing: -1.5px;
+        }
+
+        .hero p {
+            font-size: 1.15rem;
+            color: var(--text-muted);
+            max-width: 520px;
+            margin-bottom: 30px;
+        }
+
+        .hero p strong {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        .hero p .highlight {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #d13a52;
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--primary);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* Блок с фото */
+        .hero-visual {
+            flex: 0 0 350px;
+            height: 400px;
+            background: var(--surface);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+        }
+
+        .hero-visual img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: top center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-visual::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 40%;
+            background: linear-gradient(to top, var(--surface), transparent);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .hero-visual .math-bg {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.2rem;
+            color: var(--primary);
+            opacity: 0.15;
+            position: absolute;
+            line-height: 2;
+            text-align: center;
+            width: 100%;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .hero-visual .basketball {
+            font-size: 5rem;
+            color: var(--accent);
+            z-index: 4;
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            opacity: 0.9;
+            animation: float 3s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        /* --- СЕКЦИИ --- */
+        .section-title {
+            font-size: 1.8rem;
+            color: var(--primary);
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .section-title::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        /* --- ОБО МНЕ --- */
+        .about-section {
+            padding: 60px 0;
+            scroll-margin-top: 80px;
+        }
+
+        .path-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .path-card {
+            background: var(--surface);
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid var(--border);
+            transition: transform 0.3s, background-color 0.3s;
+        }
+
+        .path-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+        }
+
+        .path-card i {
+            font-size: 2rem;
+            color: var(--accent);
+            margin-bottom: 15px;
+        }
+
+        .path-card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .path-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* --- НАВЫКИ --- */
+        .skills-section {
+            padding: 60px 0;
+            scroll-margin-top: 80px;
+        }
+
+        .terminal-window {
+            background: var(--code-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border: 1px solid #313244;
+        }
+
+        .terminal-header {
+            background: #181825;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dot { width: 12px; height: 12px; border-radius: 50%; }
+        .dot.red { background: #f38ba8; }
+        .dot.yellow { background: #f9e2af; }
+        .dot.green { background: #a6e3a1; }
+
+        .terminal-title {
+            color: #6c7086;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .terminal-body {
+            padding: 30px;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--code-text);
+            font-size: 0.95rem;
+            line-height: 1.8;
+            overflow-x: auto;
+        }
+
+        .terminal-body .key { color: #89b4fa; }
+        .terminal-body .string { color: #a6e3a1; }
+        .terminal-body .comment { color: #6c7086; }
+        .terminal-body .bracket { color: #f9e2af; }
+
+        /* --- ПРОЕКТЫ --- */
+        .projects-section {
+            padding: 60px 0;
+            scroll-margin-top: 80px;
+        }
+
+        .projects-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .project-card {
+            background: var(--surface);
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transition: box-shadow 0.3s, border-color 0.3s, background-color 0.3s;
+        }
+
+        .project-card:hover {
+            border-color: var(--accent);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        .project-card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .project-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+            flex-grow: 1;
+        }
+
+        .project-tags {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            background: #f1f3f5;
+            color: var(--primary);
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .project-card-link {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--accent);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: opacity 0.3s;
+            cursor: pointer;
+        }
+
+        .project-card-link:hover {
+            opacity: 0.8;
+        }
+
+        /* --- КОНТАКТЫ --- */
+        .contacts-section {
+            padding: 60px 0 100px;
+            scroll-margin-top: 80px;
+        }
+
+        .contact-links {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .contact-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 25px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+            cursor: pointer;
+            color: var(--text-main);
+        }
+
+        .contact-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            transform: translateY(-3px);
+        }
+
+        /* --- ТЁМНАЯ ТЕМА --- */
+        body.dark-theme {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --primary: #f1f5f9;
+            --border: #334155;
+        }
+
+        body.dark-theme .hero-tag {
+            background: rgba(233, 69, 96, 0.25);
+        }
+
+        body.dark-theme .tag {
+            background: #334155;
+            color: #e2e8f0;
+        }
+
+        body.dark-theme .hero-visual::after {
+            background: linear-gradient(to top, var(--surface), transparent);
+        }
+
+        body.dark-theme .hero-visual .math-bg {
+            color: #e2e8f0;
+            opacity: 0.2;
+        }
+
+        /* Снег */
+        #snowCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            display: none;
+        }
+        body.dark-theme #snowCanvas {
+            display: block;
+        }
+
+        /* --- АДАПТИВНОСТЬ --- */
+        @media (max-width: 850px) {
+            .hero {
+                flex-direction: column;
+                text-align: center;
+            }
+            .hero p { margin: 0 auto 30px; }
+            .hero-buttons { justify-content: center; }
+            .hero h1 { font-size: 2.8rem; }
+            .hero-visual { width: 100%; max-width: 350px; margin: 0 auto; }
+            .path-grid, .projects-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 600px) {
+            header { justify-content: center; }
+            nav ul { gap: 15px; flex-wrap: wrap; justify-content: center; }
+            .hero h1 { font-size: 2.2rem; }
+            .terminal-body { font-size: 0.8rem; padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Навигация -->
+        <header>
+            <div class="logo">А<span>.</span>Чочиев</div>
+            <nav>
+                <ul>
+                    <li><a href="#about" data-en="About">Обо мне</a></li>
+                    <li><a href="#skills" data-en="Skills">Навыки</a></li>
+                    <li><a href="#projects" data-en="Projects">Проекты</a></li>
+                    <li><a href="#contacts" data-en="Contacts">Контакты</a></li>
+                </ul>
+            </nav>
+            <div class="header-controls">
+                <button id="langToggle" class="lang-btn" aria-label="Switch language">
+                    <i class="fas fa-globe"></i> <span>EN</span>
+                </button>
+                <button id="themeToggle" class="theme-btn" aria-label="Toggle dark theme with snow">
+                    <i class="fas fa-moon"></i> <span>Snow</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Главный экран -->
+        <section class="hero">
+            <div class="hero-text">
+                <div class="hero-tag" data-en="2nd year · SPbU · Math & Mech">2 курс · СПбГУ · Матмех</div>
+                <h1 data-en="Math.<br>Code. Basketball.">Математика.<br>Код. Баскетбол.</h1>
+                <p data-en="Hi, my name is <strong>Atsamaz</strong>, I'm <strong>19</strong>. I study at <strong>SPbU</strong> at the Faculty of <strong>Mathematics and Mechanics</strong>, majoring in Software Engineering. I write in <span class='highlight'>Python</span> and <span class='highlight'>C</span>, and in my free time I hit the court — basketball is not just a hobby for me, but a part of life. My approach is simple: <strong>count, code, win</strong>.">
+                    Привет, меня зовут <strong>Ацамаз</strong>, мне <strong>19 лет</strong>. 
+                    Учусь на втором курсе <strong>СПбГУ</strong> на факультете <strong>математики и механики</strong>, 
+                    направление «Программная инженерия». Пишу на <span class="highlight">Python</span> и <span class="highlight">C</span>, 
+                    а в свободное время выхожу на площадку — баскетбол для меня не просто хобби, 
+                    а часть жизни. Мой подход прост: <strong>считать, писать, побеждать</strong>.
+                </p>
+                <div class="hero-buttons">
+                    <a href="#projects" class="btn btn-primary" data-en="View Projects <i class='fas fa-arrow-right'></i>">
+                        Смотреть проекты <i class="fas fa-arrow-right"></i>
+                    </a>
+                    <a href="https://github.com/atsa111" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+                        <i class="fab fa-github"></i> GitHub
+                    </a>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <img src="photo.jpg" alt="Ацамаз Чочиев" width="350" height="400">
+                <div class="math-bg">
+                    ∫ f(x)dx<br>
+                    ∑ (n=1)∞<br>
+                    ∀ ε > 0
+                </div>
+                <i class="fas fa-basketball-ball basketball"></i>
+            </div>
+        </section>
+
+        <!-- Обо мне -->
+        <section class="about-section" id="about">
+            <h2 class="section-title" data-en="My Path">Мой путь</h2>
+            <div class="path-grid">
+                <div class="path-card">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <h3 data-en="Where I'm From">Откуда я</h3>
+                    <p data-en="Born and raised in South Ossetia, in the city of Tskhinval. That's where my passion for exact sciences and sports began.">Родился и вырос в Южной Осетии, в городе Цхинвал. Именно там началось моё увлечение точными науками и спортом.</p>
+                </div>
+                <div class="path-card">
+                    <i class="fas fa-university"></i>
+                    <h3 data-en="Where I Am Now">Где я сейчас</h3>
+                    <p data-en="2nd year student at SPbU, Faculty of Mathematics and Mechanics, Software Engineering. I'm 19 years old.">Учусь на втором курсе СПбГУ, факультет математики и механики, направление «Программная инженерия». Мне 19 лет.</p>
+                </div>
+                <div class="path-card">
+                    <i class="fas fa-square-root-alt"></i>
+                    <h3 data-en="What I Love">Что люблю</h3>
+                    <p data-en="I genuinely love mathematics for its rigor and beauty. I write code in Python and C, and I'm learning Kotlin for mobile development.">Искренне люблю математику за её строгость и красоту. Пишу код на Python и C, изучаю Kotlin для мобильной разработки.</p>
+                </div>
+                <div class="path-card">
+                    <i class="fas fa-basketball-ball"></i>
+                    <h3 data-en="My Hobby">Моё хобби</h3>
+                    <p data-en="Basketball is my passion. I played professionally. Sport teaches discipline, teamwork and quick decision-making.">Баскетбол — моя страсть. Занимался им профессионально. Спорт учит дисциплине, командной работе и умению быстро принимать решения.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Навыки -->
+        <section class="skills-section" id="skills">
+            <h2 class="section-title" data-en="My Stack">Мой стек</h2>
+            <div class="terminal-window">
+                <div class="terminal-header">
+                    <div class="dot red"></div>
+                    <div class="dot yellow"></div>
+                    <div class="dot green"></div>
+                    <div class="terminal-title">skills.sh</div>
+                </div>
+                <div class="terminal-body">
+                    <div><span class="comment"># Programming languages</span></div>
+                    <div><span class="key">languages</span>: <span class="bracket">[</span><span class="string">"Python"</span>, <span class="string">"C"</span>, <span class="string">"Kotlin"</span><span class="bracket">]</span></div>
+                    <br>
+                    <div><span class="comment"># Fields of interest</span></div>
+                    <div><span class="key">interests</span>: <span class="bracket">[</span><span class="string">"Math"</span>, <span class="string">"Algorithms"</span>, <span class="string">"Compiler Optimization"</span><span class="bracket">]</span></div>
+                    <br>
+                    <div><span class="comment"># Mobile development</span></div>
+                    <div><span class="key">mobile</span>: <span class="bracket">[</span><span class="string">"Android SDK"</span>, <span class="string">"REST API"</span>, <span class="string">"JSON"</span><span class="bracket">]</span></div>
+                    <br>
+                    <div><span class="comment"># Tools</span></div>
+                    <div><span class="key">tools</span>: <span class="bracket">[</span><span class="string">"Git"</span>, <span class="string">"GCC"</span>, <span class="string">"Clang"</span><span class="bracket">]</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Проекты -->
+        <section class="projects-section" id="projects">
+            <h2 class="section-title" data-en="Selected Projects">Избранные проекты</h2>
+            <div class="projects-grid">
+                <!-- Проект 1: Погода -->
+                <div class="project-card">
+                    <div class="project-tags">
+                        <span class="tag">Kotlin</span>
+                        <span class="tag">Android</span>
+                    </div>
+                    <h3 data-en="Weather App">Погодное приложение</h3>
+                    <p data-en="Android mobile application written in Kotlin. Fetches up-to-date weather data via API and displays the forecast in a clean interface.">Мобильное приложение для Android, написанное на Kotlin. Получает актуальные данные о погоде через API и отображает прогноз в удобном интерфейсе.</p>
+                    <a href="https://github.com/atsa111" target="_blank" rel="noopener noreferrer" class="project-card-link" data-en="View code <i class='fas fa-arrow-up-right'></i>">
+                        Посмотреть код <i class="fas fa-arrow-up-right"></i>
+                    </a>
+                </div>
+                <!-- Проект 2: Компиляторы -->
+                <div class="project-card">
+                    <div class="project-tags">
+                        <span class="tag">C</span>
+                        <span class="tag" data-en="Compilers">Компиляторы</span>
+                    </div>
+                    <h3 data-en="Compiler Optimizations Analysis">Анализ оптимизаций</h3>
+                    <p data-en="Educational project on researching and comparing the effectiveness of various compiler optimizations. Analysis of flag impact on performance.">Учебный проект по исследованию и сравнению эффективности различных оптимизаций компиляторов. Анализ влияния флагов на производительность.</p>
+                    <a href="https://github.com/atsa111/compiler-optimization-study" target="_blank" rel="noopener noreferrer" class="project-card-link" data-en="View code <i class='fas fa-arrow-up-right'></i>">
+                        Посмотреть код <i class="fas fa-arrow-up-right"></i>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Контакты -->
+        <section class="contacts-section" id="contacts">
+            <h2 class="section-title" data-en="Contact Me">Связаться со мной</h2>
+            <div class="contact-links">
+                <!-- Telegram -->
+                <a href="https://t.me/amazingatsa" target="_blank" rel="noopener noreferrer" class="contact-btn">
+                    <i class="fab fa-telegram-plane"></i> Telegram
+                </a>
+
+                <!-- Почта -->
+                <a href="mailto:chochiev07@mail.ru" class="contact-btn">
+                    <i class="fas fa-envelope"></i> Email
+                </a>
+
+                <!-- ВКонтакте -->
+                <a href="https://vk.com/id1068567857" target="_blank" rel="noopener noreferrer" class="contact-btn">
+                    <i class="fab fa-vk"></i> <span data-en="VKontakte">ВКонтакте</span>
+                </a>
+
+                <!-- GitHub -->
+                <a href="https://github.com/atsa111" target="_blank" rel="noopener noreferrer" class="contact-btn">
+                    <i class="fab fa-github"></i> GitHub
+                </a>
+            </div>
+        </section>
+    </div>
+
+    <!-- Canvas для снега -->
+    <canvas id="snowCanvas"></canvas>
+
+    <script>
+        // ===== Переключение языка =====
+        const langToggle = document.getElementById('langToggle');
+        const langSpan = langToggle.querySelector('span');
+        let currentLang = localStorage.getItem('siteLang') || 'ru';
+
+        const originalTexts = new Map();
+        document.querySelectorAll('[data-en]').forEach(el => {
+            originalTexts.set(el, el.innerHTML);
+        });
+
+        function applyLang(lang) {
+            document.querySelectorAll('[data-en]').forEach(el => {
+                el.innerHTML = (lang === 'en') ? el.getAttribute('data-en') : originalTexts.get(el);
+            });
+            langSpan.textContent = (lang === 'en') ? 'RU' : 'EN';
+            document.documentElement.lang = lang;
+            localStorage.setItem('siteLang', lang);
+        }
+
+        if (currentLang === 'en') applyLang('en');
+
+        langToggle.addEventListener('click', () => {
+            currentLang = (currentLang === 'en') ? 'ru' : 'en';
+            applyLang(currentLang);
+        });
+
+        // ===== Тёмная тема + снег =====
+        const themeToggle = document.getElementById('themeToggle');
+        const themeSpan = themeToggle.querySelector('span');
+        const themeIcon = themeToggle.querySelector('i');
+        const body = document.body;
+
+        if (localStorage.getItem('siteTheme') === 'dark') {
+            body.classList.add('dark-theme');
+            themeSpan.textContent = 'Light';
+            themeIcon.className = 'fas fa-sun';
+        }
+
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('dark-theme');
+            const isDark = body.classList.contains('dark-theme');
+            localStorage.setItem('siteTheme', isDark ? 'dark' : 'light');
+            themeSpan.textContent = isDark ? 'Light' : 'Snow';
+            themeIcon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+        });
+
+        const canvas = document.getElementById('snowCanvas');
+        const ctx = canvas.getContext('2d');
+        let flakes = [];
+        let animationId = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function createFlakes(count) {
+            flakes = [];
+            for (let i = 0; i < count; i++) {
+                flakes.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    r: Math.random() * 2 + 0.5,
+                    speedY: Math.random() * 1 + 0.3,
+                    speedX: Math.random() * 0.8 - 0.4,
+                    opacity: Math.random() * 0.6 + 0.3
+                });
+            }
+        }
+
+        function drawSnow() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            flakes.forEach(f => {
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+                ctx.fill();
+
+                f.y += f.speedY;
+                f.x += f.speedX;
+
+                if (f.y > canvas.height) {
+                    f.y = -5;
+                    f.x = Math.random() * canvas.width;
+                }
+                if (f.x > canvas.width) f.x = 0;
+                if (f.x < 0) f.x = canvas.width;
+            });
+            animationId = requestAnimationFrame(drawSnow);
+        }
+
+        function startSnow() {
+            resizeCanvas();
+            createFlakes(120);
+            if (!animationId) drawSnow();
+        }
+        function stopSnow() {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        const observer = new MutationObserver(() => {
+            if (body.classList.contains('dark-theme')) startSnow();
+            else stopSnow();
+        });
+        observer.observe(body, { attributes: true, attributeFilter: ['class'] });
+
+        if (body.classList.contains('dark-theme')) startSnow();
+    </script>
+
+</body>
+</html>
