@@ -254,6 +254,7 @@
                 
                 if(document.getElementById('certArea')) document.getElementById('certArea').style.display = 'block';
                 if(document.getElementById('qrWrapper')) document.getElementById('qrWrapper').style.display = 'block';
+                loadMathTask();
                 if (typeof updateQR === 'function') updateQR();
 
             } catch (e) {
@@ -404,6 +405,62 @@
             }
         });
     }
-</script>
+
+    // ===== ЛОГИКА МАТЕМАТИЧЕСКОЙ ЗАДАЧИ ПОД QR =====
+    async function loadMathTask() {
+        const area = document.getElementById('mathTaskArea');
+        const qEl = document.getElementById('taskQuestion');
+        if (!area || !qEl) return;
+        
+        area.style.display = 'block';
+        qEl.textContent = 'Загрузка...';
+        
+        try {
+            const res = await fetch('/api/get_task');
+            const data = await res.json();
+            qEl.textContent = data.question;
+        } catch(e) {
+            qEl.textContent = 'Ошибка загрузки задачи';
+        }
+    }
+
+    const taskBtn = document.getElementById('taskSubmitBtn');
+    if (taskBtn) {
+        taskBtn.addEventListener('click', async () => {
+            const answer = document.getElementById('taskAnswer').value.trim();
+            if (!answer) return;
+            
+            const msg = document.getElementById('taskMsg');
+            msg.textContent = 'Проверяем...';
+            msg.style.color = 'var(--text)';
+            
+            try {
+                const res = await fetch('/api/check_task', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ answer: answer })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    msg.textContent = '✅ Верно! +300 токенов!';
+                    msg.style.color = 'var(--ok)';
+                    currentTokens = data.new_balance;
+                    document.getElementById('balanceVal').textContent = currentTokens;
+                    document.getElementById('taskAnswer').disabled = true;
+                    taskBtn.disabled = true;
+                    if (typeof updateUI === 'function') updateUI();
+                } else {
+                    msg.textContent = '❌ ' + data.error;
+                    msg.style.color = 'var(--bad)';
+                }
+            } catch(e) {
+                msg.textContent = 'Сетевая ошибка';
+                msg.style.color = 'var(--bad)';
+            }
+        });
+    }
+
+    </script>
 </body>
 </html>
