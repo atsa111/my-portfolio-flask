@@ -129,5 +129,12 @@ def api_spin():
     
     return jsonify({"multiplier": multiplier, "new_balance": new_balance})
 
+@app.route("/api/tree_bonus", methods=["POST"])
+@login_required
+def tree_bonus():
+    current = session.get("tokens", 0)
+    session["tokens"] = current + 500
+    return jsonify({"new_balance": session["tokens"]})
+
 if __name__ == "__main__":
     app.run(debug=True)
