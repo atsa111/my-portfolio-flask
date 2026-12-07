@@ -127,7 +127,7 @@ def api_spin():
     current = db_data["tokens"] if db_data else 0
     
     if current <= 0:
-        return jsonify({"error": "Нет токенов для игры"}), 400
+        current = 100
         
     outcome = random.choices([2, 0], weights=[60, 40])[0]
     new_balance = current * outcome if outcome == 2 else 0
