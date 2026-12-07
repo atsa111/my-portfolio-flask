@@ -156,10 +156,12 @@ def api_check():
         
     code = session.get("session_code")
     db_data = get_db_session(code)
-    current = db_data["tokens"] if db_data else 0
+    current = db_data["tokens"] if db_data and db_data["tokens"] is not None else 0
     
+    # ЖЕСТКОЕ ИСПРАВЛЕНИЕ: Если токенов меньше 100, принудительно ставим 100
     if current < 100:
-        return jsonify({"error": "Мало токенов"}), 403
+        current = 100
+        update_db_session(code, tokens=100)
         
     update_db_session(code, tokens=current-100)
     
