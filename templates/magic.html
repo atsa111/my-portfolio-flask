@@ -68,28 +68,22 @@
       {{ user.name }}<a href="{{ url_for('logout') }}">выйти</a>
     </div>
   </header>
-
-  <!-- ИГРА -->
   <div class="card" style="text-align:center;">
     <h2 style="color:var(--warn); font-size:1.5rem; margin-bottom:10px;">Испытание Судьбы</h2>
-    
-    <div style="font-size:2.5rem; font-weight:bold; margin-bottom:20px; color:var(--text);" id="tokenBalance">
+    <div style="font-size:2.5rem; font-weight:bold; margin-bottom:20px;" id="tokenBalance">
       <span id="balanceVal">{{ tokens }}</span> <span style="font-size:1.5rem;">🪙</span>
     </div>
 
-    <!-- Колесо (без кнопки внутри) -->
     <div style="display:flex; justify-content:center; margin-bottom:20px;">
       <div id="wheel" style="width:120px; height:120px; border-radius:50%; border:4px solid var(--accent); background:conic-gradient(var(--accent) 0deg 90deg, #334155 90deg 180deg, var(--accent) 180deg 270deg, #334155 270deg 360deg); transition:transform 3s cubic-bezier(0.2, 0.8, 0.2, 1); box-shadow:0 0 20px rgba(233,69,96,0.5);"></div>
     </div>
 
-    <!-- Отдельная кнопка Spin -->
-    <button id="spinBtn" style="background:var(--primary); border:1px solid var(--accent); color:var(--text); padding:10px 25px; border-radius:20px; font-size:1rem; font-weight:bold; cursor:pointer; transition:0.3s; margin-bottom:30px;">
+    <button id="spinBtn" style="background:var(--primary); border:1px solid var(--accent); color:var(--text); padding:10px 25px; border-radius:20px; font-weight:bold; cursor:pointer; margin-bottom:30px;">
       🎰 Spin
     </button>
 
-    <!-- Форма ввода -->
     <div id="verdictArea" style="display:none; border-top:1px solid var(--border); padding-top:20px;">
-      <textarea id="stmt" placeholder="Введи любое утверждение о себе..."></textarea>
+      <textarea id="stmt" placeholder="Введи утверждение о себе..."></textarea>
       <div style="display:flex; justify-content:center; margin-top:15px;">
         <button id="checkBtn" style="padding:10px 30px; font-size:0.9rem;">Го</button>
       </div>
@@ -98,369 +92,137 @@
     <div class="terminal" id="terminal"></div>
     <div class="verdict" id="verdict"></div>
     <div class="proof" id="proof"></div>
-    <div class="digest" id="digest"></div>
+    
+    <div id="qrWrapper" style="display:none; margin-top:20px;">
+      <p style="font-size:.85rem; color:var(--muted);">Отсканируй QR или реши задачу ниже, чтобы получить +300 токенов:</p>
+      <div id="qrcode" style="display:flex; justify-content:center; margin-bottom:10px;"></div>
+      
+      <div id="mathTaskArea" style="background:#1e293b; padding:15px; border-radius:10px;">
+        <p id="taskQuestion" style="font-family:monospace; margin-bottom:10px;">Загрузка...</p>
+        <input type="text" id="taskAnswer" placeholder="Ответ" style="padding:8px; width:80%; border-radius:5px; border:1px solid var(--border); background:#0b1220; color:#fff;">
+        <button id="taskSubmitBtn" style="padding:8px 15px;">ОК</button>
+        <p id="taskMsg" style="margin-top:10px;"></p>
+      </div>
+    </div>
   </div>
 
-  <!-- ИСТОРИЯ -->
   <div class="card">
-    <h3 style="margin-bottom:10px;font-size:1rem">История проверок</h3>
+    <h3 style="margin-bottom:10px;font-size:1rem">История</h3>
     <ul class="history" id="history">
       {% for h in history %}
       <li><span class="v">{{ h.verdict }}</span> «{{ h.statement }}»</li>
-      {% else %}
-      <li style="color:var(--muted)">Пока пусто. Проверь первое утверждение.</li>
       {% endfor %}
     </ul>
   </div>
-
+  
   <a class="back" href="{{ url_for('index') }}">← на главную</a>
 </div>
 
 <canvas id="snowCanvas" style="position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:9998;"></canvas>
-<div id="tree" style="position:fixed; bottom:10px; right:10px; font-size:60px; z-index:9999; pointer-events:none; opacity:0.8; filter: drop-shadow(0 0 10px rgba(166,227,161,0.5));">🎄</div>
-
-<div id="giftOverlay" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); display:none; justify-content:center; align-items:center; z-index:99999; flex-direction:column;">
-  <div style="font-size:6rem; animation: bounce 1s infinite;">🎁</div>
-  <h2 id="giftText" style="color:var(--ok); font-size:2rem; margin-top:20px;">x2 Бонус!</h2>
-</div>
-
-<style>
-  @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
-</style>
+<div id="tree" style="position:fixed; bottom:10px; right:10px; font-size:60px; z-index:9999; cursor:pointer; filter: drop-shadow(0 0 10px #a6e3a1);">🎄</div>
 
 <script>
-    // ===== ИГРОВАЯ ЛОГИКА =====
-    let currentTokens = parseInt("{{ tokens }}");
-    let isSpinning = false;
-    
-    const spinBtn = document.getElementById('spinBtn');
-    const wheel = document.getElementById('wheel');
-    const balanceVal = document.getElementById('balanceVal');
-    const verdictArea = document.getElementById('verdictArea');
-    const checkBtn = document.getElementById('checkBtn');
-    const giftOverlay = document.getElementById('giftOverlay');
-    const giftText = document.getElementById('giftText');
+  let currentTokens = parseInt("{{ tokens }}");
+  const balanceVal = document.getElementById('balanceVal');
+  const verdictArea = document.getElementById('verdictArea');
 
-    function updateUI() {
-        balanceVal.textContent = currentTokens;
-        if (currentTokens >= 100) {
-            verdictArea.style.display = 'block';
-            if (checkBtn) checkBtn.disabled = false;
-        } else {
-            verdictArea.style.display = 'none';
-        }
+  function updateUI() {
+    balanceVal.textContent = currentTokens;
+    if (currentTokens >= 100) verdictArea.style.display = 'block';
+    else verdictArea.style.display = 'none';
+  }
+  updateUI();
+
+  // Ёлка (1 раз)
+  document.getElementById('tree').addEventListener('click', async () => {
+    const res = await fetch('/api/tree_bonus', { method: 'POST' });
+    const data = await res.json();
+    if (res.ok) {
+      currentTokens = data.new_balance;
+      updateUI();
+      alert('🎄 +500 токенов!');
+    } else {
+      alert(data.error);
     }
+  });
+
+  // Колесо
+  document.getElementById('spinBtn').addEventListener('click', async () => {
+    const res = await fetch('/api/spin', { method: 'POST' });
+    const data = await res.json();
+    currentTokens = data.new_balance;
     updateUI();
+    alert(data.multiplier > 0 ? 'x' + data.multiplier + ' Бонус!' : 'Сгорело!');
+  });
 
-    // Кручение колеса
-    if (spinBtn) {
-        spinBtn.addEventListener('click', async (e) => {
-            e.preventDefault();
-            if (isSpinning || currentTokens <= 0) return;
-            
-            isSpinning = true;
-            spinBtn.disabled = true;
-            spinBtn.textContent = '...';
-            
-            const currentRotation = parseInt(wheel.style.transform.replace('rotate(', '').replace('deg)', '')) || 0;
-            const newRotation = currentRotation + 1440 + Math.random() * 360;
-            wheel.style.transform = `rotate(${newRotation}deg)`;
-
-            setTimeout(async () => {
-                try {
-                    const res = await fetch('/api/spin', { method: 'POST' });
-                    const data = await res.json();
-                    currentTokens = data.new_balance;
-                    
-                    if (data.multiplier > 0) {
-                        giftText.textContent = `x${data.multiplier} Бонус!`;
-                        giftText.style.color = 'var(--ok)';
-                    } else {
-                        giftText.textContent = `Сгорело!`;
-                        giftText.style.color = 'var(--bad)';
-                    }
-                    
-                    giftOverlay.style.display = 'flex';
-                    
-                    setTimeout(() => {
-                        giftOverlay.style.display = 'none';
-                        updateUI();
-                        spinBtn.disabled = false;
-                        spinBtn.textContent = '🎰 Spin';
-                        isSpinning = false;
-                    }, 2500);
-
-                } catch (e) {
-                    console.error(e);
-                    spinBtn.disabled = false;
-                    spinBtn.textContent = '🎰 Spin';
-                    isSpinning = false;
-                }
-            }, 3000);
-        });
+  // Проверка
+  document.getElementById('checkBtn').addEventListener('click', async () => {
+    const text = document.getElementById('stmt').value;
+    const res = await fetch('/api/check', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ statement: text })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      currentTokens -= 100;
+      updateUI();
+      document.getElementById('verdict').textContent = data.verdict;
+      document.getElementById('verdict').style.display = 'block';
+      document.getElementById('proof').textContent = data.proof;
+      document.getElementById('proof').style.display = 'block';
+      
+      // Показываем QR и задачу
+      document.getElementById('qrWrapper').style.display = 'block';
+      document.getElementById('qrcode').innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=MathTask">';
+      
+      // Грузим задачу
+      const taskRes = await fetch('/api/get_task');
+      const taskData = await taskRes.json();
+      document.getElementById('taskQuestion').textContent = taskData.question;
     }
+  });
 
-    // Проверка утверждения
-    if (checkBtn) {
-        checkBtn.addEventListener('click', async () => {
-            const text = document.getElementById('stmt').value.trim();
-            if (!text) { alert('Введи утверждение'); return; }
-            if (currentTokens < 100) { alert('Недостаточно токенов!'); return; }
-
-            currentTokens -= 100;
-            updateUI();
-            checkBtn.disabled = true;
-            checkBtn.textContent = '...';
-
-            const terminal = document.getElementById('terminal');
-            terminal.style.display = 'block';
-            terminal.innerHTML = '<span class="cursor"></span>';
-
-            try {
-                const res = await fetch('/api/check', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ statement: text })
-                });
-                const data = await res.json();
-                
-                if (!res.ok) {
-                    alert(data.error || 'Ошибка');
-                    checkBtn.disabled = false;
-                    checkBtn.textContent = 'Го';
-                    return;
-                }
-
-                let acc = '';
-                for (const line of data.lines) {
-                    acc += '$ ' + line + '\n';
-                    terminal.textContent = acc;
-                    await new Promise(r => setTimeout(r, 280));
-                }
-                terminal.textContent = acc + '\n> готово.';
-
-                const verdictEl = document.getElementById('verdict');
-                verdictEl.textContent = data.verdict;
-                verdictEl.className = 'verdict ' + data.verdict_code;
-                verdictEl.style.display = 'block';
-
-                document.getElementById('proof').textContent = data.proof;
-                document.getElementById('proof').style.display = 'block';
-                document.getElementById('digest').textContent = 'proof-id: ' + data.digest;
-
-                document.getElementById('history').innerHTML = data.history.map(h =>
-                  `<li><span class="v">${h.verdict}</span> «${h.statement}»</li>`
-                ).join('');
-                
-                if(document.getElementById('certArea')) document.getElementById('certArea').style.display = 'block';
-                if(document.getElementById('qrWrapper')) document.getElementById('qrWrapper').style.display = 'block';
-                loadMathTask();
-                if (typeof updateQR === 'function') updateQR();
-
-            } catch (e) {
-                alert('Сетевая ошибка');
-            } finally {
-                checkBtn.disabled = false;
-                checkBtn.textContent = 'Го';
-            }
-        });
+  // Проверка ответа на задачу
+  document.getElementById('taskSubmitBtn').addEventListener('click', async () => {
+    const ans = document.getElementById('taskAnswer').value;
+    const res = await fetch('/api/check_task', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ answer: ans })
+    });
+    const data = await res.json();
+    if (data.success) {
+      currentTokens = data.new_balance;
+      updateUI();
+      document.getElementById('taskMsg').textContent = '✅ +300 токенов!';
+      document.getElementById('taskMsg').style.color = '#a6e3a1';
+    } else {
+      document.getElementById('taskMsg').textContent = '❌ ' + data.error;
+      document.getElementById('taskMsg').style.color = '#f38ba8';
     }
+  });
 
-    // ===== СНЕГ =====
-    (function() {
-        const snowCanvas = document.getElementById('snowCanvas');
-        if (!snowCanvas) return;
-        const snowCtx = snowCanvas.getContext('2d');
-        let snowFlakes = [];
-        function resizeSnow() { snowCanvas.width = window.innerWidth; snowCanvas.height = window.innerHeight; }
-        window.addEventListener('resize', resizeSnow); resizeSnow();
-        for (let i = 0; i < 80; i++) {
-            snowFlakes.push({ x: Math.random() * snowCanvas.width, y: Math.random() * snowCanvas.height, r: Math.random() * 2 + 0.5, vy: Math.random() * 1 + 0.3, vx: Math.random() * 0.8 - 0.4, o: Math.random() * 0.6 + 0.3 });
-        }
-        function drawSnow() {
-            snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
-            snowFlakes.forEach(f => {
-                snowCtx.beginPath(); snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                snowCtx.fillStyle = `rgba(255,255,255,${f.o})`; snowCtx.fill();
-                f.y += f.vy; f.x += f.vx;
-                if (f.y > snowCanvas.height) { f.y = -5; f.x = Math.random() * snowCanvas.width; }
-                if (f.x > snowCanvas.width) f.x = 0;
-                if (f.x < 0) f.x = snowCanvas.width;
-            });
-            requestAnimationFrame(drawSnow);
-        }
-        drawSnow();
-    })();
-
-    // ===== СОВЕТ ОРАКУЛА =====
-    const advices = [
-        "Совет: повторите матан. Лемма Цорна не одобряет вашу лень.",
-        "Совет: баскетбол прочищает мозги лучше, чем 6 часов дебага.",
-        "Совет: если не сдал — это не провал, это отрицательный результат эксперимента.",
-        "Совет: теорема Гёделя говорит, что вы не обязаны доказывать всё. Отдохните.",
-        "Совет: ε может быть сколь угодно мало, но сессия — конечна."
-    ];
-    let adviceIdx = -1;
-    const oracleLogo = document.getElementById('oracleLogo');
-    if (oracleLogo) {
-        oracleLogo.addEventListener('click', () => {
-            let idx;
-            do { idx = Math.floor(Math.random() * advices.length); } while (idx === adviceIdx && advices.length > 1);
-            adviceIdx = idx;
-            let toast = document.getElementById('oracleToast');
-            if (!toast) {
-                toast = document.createElement('div');
-                toast.id = 'oracleToast';
-                toast.style.cssText = 'position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#1e293b; color:#f9e2af; padding:14px 24px; border:1px solid #f9e2af; border-radius:12px; font-family:monospace; z-index:10000; box-shadow:0 0 20px rgba(249,226,175,0.3); max-width:90%; transition:opacity .3s; opacity:0;';
-                document.body.appendChild(toast);
-            }
-            toast.textContent = advices[idx];
-            toast.style.opacity = '1';
-            clearTimeout(toast._t);
-            toast._t = setTimeout(() => { toast.style.opacity = '0'; }, 4000);
-        });
+  // Снег
+  (function() {
+    const canvas = document.getElementById('snowCanvas');
+    const ctx = canvas.getContext('2d');
+    let flakes = [];
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resize); resize();
+    for (let i = 0; i < 80; i++) flakes.push({x: Math.random()*canvas.width, y: Math.random()*canvas.height, r: Math.random()*2+1, vy: Math.random()*1+0.5, vx: Math.random()-0.5});
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#fff';
+      flakes.forEach(f => {
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2); ctx.fill();
+        f.y += f.vy; f.x += f.vx;
+        if (f.y > canvas.height) { f.y = -5; f.x = Math.random()*canvas.width; }
+        if (f.x > canvas.width) f.x = 0;
+        if (f.x < 0) f.x = canvas.width;
+      });
+      requestAnimationFrame(draw);
     }
-
-    // ===== QR-КОД (МАТЕМАТИЧЕСКАЯ ЗАДАЧА) =====
-    function updateQR() {
-        // Генерируем QR, который ведет на страницу /task
-        const url = "https://my-portfolio-flask-vctj.onrender.com/task";
-        const qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(url);
-        const div = document.getElementById('qrcode');
-        if (div) {
-            div.innerHTML = `<img src="${qrUrl}" alt="QR" style="border-radius:8px; border:4px solid #fff;">`;
-        }
-    }" alt="QR" style="border-radius:8px; border:4px solid #fff;">`;
-    }
-
-    // ===== СЕРТИФИКАТ =====
-    const certBtn = document.getElementById('certBtn');
-    if (certBtn) {
-        certBtn.addEventListener('click', () => {
-            const verdictText = document.getElementById('verdict').textContent;
-            const proofText = document.getElementById('proof').textContent;
-            const stmtText = document.getElementById('stmt').value.trim();
-            const digestText = document.getElementById('digest').textContent;
-            const printWindow = window.open('', '_blank');
-            printWindow.document.write(`
-                <html><head><title>Сертификат</title><style>
-                body { font-family: sans-serif; padding: 40px; display: flex; justify-content: center; background:#fff; color:#000; }
-                .cert { border: 8px solid #e94560; padding: 40px; max-width: 700px; width: 100%; }
-                h1 { color: #16213e; text-align: center; border-bottom: 2px solid #e94560; padding-bottom: 15px; }
-                .label { font-size: 0.9rem; color: #555; text-transform: uppercase; margin-top: 20px; }
-                .value { font-size: 1.2rem; font-weight: 600; margin-bottom: 15px; }
-                .proof { font-family: monospace; font-size: 0.9rem; line-height: 1.6; background: #eee; padding: 15px; border-radius: 5px; }
-                .footer { text-align: center; margin-top: 30px; font-size: 0.8rem; color: #555; border-top: 1px solid #ccc; padding-top: 10px; }
-                </style></head><body><div class="cert">
-                <h1>СЕРТИФИКАТ ОРАКУЛА</h1>
-                <p style="text-align:center; color:#555; font-family:monospace;">proof-id: ${digestText.replace('proof-id: ','')}</p>
-                <div class="label">Утверждение:</div><div class="value">«${stmtText}»</div>
-                <div class="label">Вердикт:</div><div class="value" style="font-size:1.5rem;">${verdictText}</div>
-                <div class="label">Доказательство:</div><div class="proof">${proofText}</div>
-                <div class="footer">Выдано Детектором Лжи · Ацамаз Чочиев · СПбГУ</div>
-                </div><script>window.onload=function(){window.print();}<\/script></body></html>
-            `);
-            printWindow.document.close();
-        });
-    }
-
-    
-    
-    // ===== ПАСХАЛКА С ЁЛКОЙ =====
-    const treeEl = document.getElementById('tree');
-    if (treeEl) {
-        treeEl.style.pointerEvents = 'auto';
-        treeEl.style.cursor = 'pointer';
-        
-        treeEl.addEventListener('click', async () => {
-            try {
-                const res = await fetch('/api/tree_bonus', { method: 'POST' });
-                const data = await res.json();
-                
-                if (!res.ok) {
-                    alert(data.error || 'Ошибка');
-                    return;
-                }
-                
-                if (data.new_balance !== undefined) {
-                    currentTokens = data.new_balance;
-                    document.getElementById('balanceVal').textContent = currentTokens;
-                    
-                    let toast = document.getElementById('treeToast');
-                    if (!toast) {
-                        toast = document.createElement('div');
-                        toast.id = 'treeToast';
-                        toast.style.cssText = 'position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#1e293b; color:#a6e3a1; padding:14px 24px; border:2px solid #a6e3a1; border-radius:12px; font-family:monospace; font-size:1.1rem; z-index:10000; box-shadow:0 0 20px rgba(166,227,161,0.5); max-width:90%; transition:opacity .3s; opacity:0; font-weight:bold;';
-                        document.body.appendChild(toast);
-                    }
-                    toast.textContent = '🎄 +500 токенов!';
-                    toast.style.opacity = '1';
-                    clearTimeout(toast._t);
-                    toast._t = setTimeout(() => { toast.style.opacity = '0'; }, 3000);
-                    
-                    if (typeof updateUI === 'function') updateUI();
-                }
-            } catch (e) {
-                console.error(e);
-            }
-        });
-    }
-
-    // ===== ЛОГИКА МАТЕМАТИЧЕСКОЙ ЗАДАЧИ ПОД QR =====
-    async function loadMathTask() {
-        const area = document.getElementById('mathTaskArea');
-        const qEl = document.getElementById('taskQuestion');
-        if (!area || !qEl) return;
-        
-        area.style.display = 'block';
-        qEl.textContent = 'Загрузка...';
-        
-        try {
-            const res = await fetch('/api/get_task');
-            const data = await res.json();
-            qEl.textContent = data.question;
-        } catch(e) {
-            qEl.textContent = 'Ошибка загрузки задачи';
-        }
-    }
-
-    const taskBtn = document.getElementById('taskSubmitBtn');
-    if (taskBtn) {
-        taskBtn.addEventListener('click', async () => {
-            const answer = document.getElementById('taskAnswer').value.trim();
-            if (!answer) return;
-            
-            const msg = document.getElementById('taskMsg');
-            msg.textContent = 'Проверяем...';
-            msg.style.color = 'var(--text)';
-            
-            try {
-                const res = await fetch('/api/check_task', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ answer: answer })
-                });
-                const data = await res.json();
-                
-                if (data.success) {
-                    msg.textContent = '✅ Верно! +300 токенов!';
-                    msg.style.color = 'var(--ok)';
-                    currentTokens = data.new_balance;
-                    document.getElementById('balanceVal').textContent = currentTokens;
-                    document.getElementById('taskAnswer').disabled = true;
-                    taskBtn.disabled = true;
-                    if (typeof updateUI === 'function') updateUI();
-                } else {
-                    msg.textContent = '❌ ' + data.error;
-                    msg.style.color = 'var(--bad)';
-                }
-            } catch(e) {
-                msg.textContent = 'Сетевая ошибка';
-                msg.style.color = 'var(--bad)';
-            }
-        });
-    }
-
-    </script>
+    draw();
+  })();
+</script>
 </body>
 </html>
