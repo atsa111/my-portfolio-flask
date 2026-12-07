@@ -31,7 +31,7 @@
             .then(res => res.json())
             .then(data => {
                 if (data.question) document.getElementById('q').textContent = data.question;
-                else document.getElementById('q').textContent = "Ошибка загрузки";
+                else document.getElementById('q').textContent = data.error || "Ошибка";
             });
             
         document.getElementById('btn').addEventListener('click', async () => {

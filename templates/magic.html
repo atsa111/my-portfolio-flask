@@ -12,16 +12,31 @@
         .wrap { width:100%; max-width:700px; }
         header { display:flex; justify-content:space-between; align-items:center; margin-bottom:30px; }
         .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:24px; margin-bottom:22px; text-align:center; }
-        .btn { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:10px 20px; cursor:pointer; font-weight:bold; }
+        .btn { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:10px 20px; cursor:pointer; font-weight:bold; transition:0.3s; }
         .btn:disabled { opacity:0.5; cursor:not-allowed; }
         textarea { width:100%; padding:12px; border-radius:8px; border:1px solid var(--border); background:#0b1220; color:#fff; margin-bottom:10px; font-family:inherit; }
-        .wheel { width:120px; height:120px; border-radius:50%; border:4px solid var(--accent); background:conic-gradient(var(--accent) 0deg 90deg, #334155 90deg 180deg, var(--accent) 180deg 270deg, #334155 270deg 360deg); margin:0 auto 20px; transition:transform 3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        .wheel-container { position:relative; width:140px; height:140px; margin:0 auto 20px; }
+        .wheel { width:100%; height:100%; border-radius:50%; border:4px solid var(--accent); background:conic-gradient(var(--accent) 0deg 180deg, #334155 180deg 360deg); transition:transform 4s cubic-bezier(0.1, 0.8, 0.1, 1); }
+        .wheel-text { position:absolute; width:100%; text-align:center; font-size:1.5rem; font-weight:bold; color:#fff; top:20%; text-shadow:1px 1px 2px #000; }
+        .wheel-text.bottom { top:auto; bottom:20%; }
         .hidden { display:none; }
+        
+        /* Анимация подарка */
+        #giftOverlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.9); display:none; justify-content:center; align-items:center; z-index:1000; flex-direction:column; }
+        .gift-box { font-size:8rem; animation: pop 0.5s ease-out; }
+        .gift-text { font-size:2rem; font-weight:bold; margin-top:20px; animation: slideUp 0.5s ease-out; }
+        @keyframes pop { 0% { transform:scale(0); } 80% { transform:scale(1.2); } 100% { transform:scale(1); } }
+        @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
     </style>
 </head>
 <body>
     <canvas id="snowCanvas" style="position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:-1;"></canvas>
     <div id="tree" style="position:fixed; bottom:10px; right:10px; font-size:60px; cursor:pointer; z-index:10; filter: drop-shadow(0 0 10px #a6e3a1);">🎄</div>
+
+    <div id="giftOverlay">
+        <div class="gift-box" id="giftIcon">🎁</div>
+        <div class="gift-text" id="giftText"></div>
+    </div>
 
     <div class="wrap">
         <header>
@@ -30,14 +45,21 @@
         </header>
 
         <div class="card">
-            <h2 style="margin-bottom:15px;">Баланс: <span id="balance">{{ tokens }}</span> 🪙</h2>
-            <div class="wheel" id="wheel"></div>
-            <button class="btn" id="spinBtn">🎰 Spin</button>
+            <h2 style="margin-bottom:20px;">Баланс: <span id="balance">{{ tokens }}</span> 🪙</h2>
+            
+            <div class="wheel-container">
+                <div class="wheel" id="wheel">
+                    <div class="wheel-text">X2</div>
+                    <div class="wheel-text bottom">0</div>
+                </div>
+            </div>
+            
+            <button class="btn" id="spinBtn">Крутить судьбу</button>
         </div>
 
         <div class="card" id="gameArea">
             <textarea id="stmt" placeholder="Введи утверждение..."></textarea>
-            <button class="btn" id="checkBtn">Го (100 🪙)</button>
+            <button class="btn" id="checkBtn">Задать вопрос (100 🪙)</button>
         </div>
 
         <div class="card hidden" id="resultArea">
@@ -45,7 +67,7 @@
             <p id="proof" style="font-family:monospace; font-size:0.9rem; margin-bottom:20px; color:var(--muted);"></p>
             
             <p style="font-size:0.9rem; color:var(--accent); font-weight:bold; margin-bottom:10px;">
-                Отсканируй телефоном, чтобы решить задачу и получить +300 🪙
+                Отсканируй телефоном, реши задачу и получи +300 🪙
             </p>
             <div id="qrcode" style="background:#fff; padding:10px; display:inline-block; border-radius:10px;"></div>
         </div>
@@ -64,7 +86,7 @@
                 btn.textContent = 'Нет токенов';
             } else {
                 btn.disabled = false;
-                btn.textContent = 'Го (100 🪙)';
+                btn.textContent = 'Задать вопрос (100 🪙)';
             }
         }
         updateUI();
@@ -82,15 +104,44 @@
         });
 
         document.getElementById('spinBtn').addEventListener('click', async () => {
+            if (tokens <= 0) return alert("Нет токенов!");
+            
             const wheel = document.getElementById('wheel');
-            wheel.style.transform = `rotate(${Math.random()*1000 + 1440}deg)`;
+            const randomDeg = Math.floor(Math.random() * 360);
+            wheel.style.transform = `rotate(${1440 + randomDeg}deg)`;
+            document.getElementById('spinBtn').disabled = true;
             
             setTimeout(async () => {
                 const res = await fetch('/api/spin', { method: 'POST' });
                 const data = await res.json();
-                tokens = data.new_balance;
+                
+                const overlay = document.getElementById('giftOverlay');
+                const icon = document.getElementById('giftIcon');
+                const text = document.getElementById('giftText');
+                
+                if (data.outcome === 2) {
+                    icon.textContent = '🎁';
+                    text.textContent = 'X2! Ваши токены удвоены!';
+                    text.style.color = 'var(--ok)';
+                    tokens = data.new_balance;
+                } else {
+                    icon.textContent = '💀';
+                    text.textContent = 'Все сгорело!';
+                    text.style.color = 'var(--bad)';
+                    tokens = 0;
+                }
+                
                 updateUI();
-            }, 3000);
+                overlay.style.display = 'flex';
+                
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    document.getElementById('spinBtn').disabled = false;
+                    wheel.style.transition = 'none';
+                    wheel.style.transform = 'rotate(0deg)';
+                    setTimeout(() => wheel.style.transition = 'transform 4s cubic-bezier(0.1, 0.8, 0.1, 1)', 50);
+                }, 3000);
+            }, 4000);
         });
 
         document.getElementById('checkBtn').addEventListener('click', async () => {
@@ -111,7 +162,7 @@
                 document.getElementById('proof').textContent = data.proof;
                 
                 const url = window.location.origin + "/task/" + code;
-                document.getElementById('qrcode').innerHTML = `<img src="https://quickchart.io/qr?text=${encodeURIComponent(url)}" />`;
+                document.getElementById('qrcode').innerHTML = `<img src="https://quickchart.io/qr?text=${encodeURIComponent(url)}&size=150" />`;
             } else {
                 alert(data.error);
             }

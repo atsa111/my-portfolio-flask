@@ -110,9 +110,7 @@ def magic():
         conn.close()
     
     db_data = get_db_session(code)
-    
-    # ИСПРАВЛЕНИЕ: если база вернула NULL или меньше 0, ставим 100
-    if not db_data or db_data["tokens"] is None or db_data["tokens"] < 0:
+    if not db_data or db_data["tokens"] is None:
         update_db_session(code, tokens=100)
         tokens = 100
     else:
@@ -129,13 +127,12 @@ def api_spin():
     current = db_data["tokens"] if db_data else 0
     
     if current <= 0:
-        new_balance = 100
-    else:
-        multiplier = random.choices([2, 3, 5, 0], weights=[40, 25, 10, 25])[0]
-        new_balance = current * multiplier if multiplier > 0 else 0
+        return jsonify({"error": "Нет токенов для игры"}), 400
         
+    outcome = random.choices([2, 0], weights=[60, 40])[0]
+    new_balance = current * outcome if outcome == 2 else 0
     update_db_session(code, tokens=new_balance)
-    return jsonify({"new_balance": new_balance})
+    return jsonify({"outcome": outcome, "new_balance": new_balance})
 
 @app.route("/api/tree_bonus", methods=["POST"])
 @login_required
@@ -159,7 +156,7 @@ def api_check():
         
     code = session.get("session_code")
     db_data = get_db_session(code)
-    current = db_data["tokens"] if db_data and db_data["tokens"] is not None else 0
+    current = db_data["tokens"] if db_data else 0
     
     if current < 100:
         return jsonify({"error": "Мало токенов"}), 403
@@ -169,8 +166,8 @@ def api_check():
     tasks = [
         {"q": "Чему равна производная sin(x)?", "a": "cos(x)"},
         {"q": "Сколько будет 2+2*2?", "a": "6"},
-        {"q": "Чему равен предел (1+1/n)^n?", "a": "e"},
-        {"q": "Чему равен интеграл от x dx?", "a": "x^2/2"}
+        {"q": "Предел (1+1/n)^n?", "a": "e"},
+        {"q": "Интеграл x dx?", "a": "x^2/2"}
     ]
     task = random.choice(tasks)
     update_db_session(code, task_q=task["q"], task_a=task["a"])
@@ -179,14 +176,9 @@ def api_check():
     code_verdict, label, digest = oracle.verdict_for(user_id, statement)
     proof = oracle.make_proof(code_verdict, statement, digest)
     lines = oracle.check_lines(digest)
-    
-    history = session.get("history", [])
-    history.append({"statement": statement, "verdict": label, "code": code_verdict})
-    session["history"] = history[-10:]
 
     return jsonify({
-        "verdict_code": code_verdict, "verdict": label, "proof": proof,
-        "lines": lines, "digest": digest[:12], "history": session["history"],
+        "verdict": label, "proof": proof, "lines": lines,
         "new_balance": current-100
     })
 
@@ -199,8 +191,6 @@ def get_task(code):
     db_data = get_db_session(code)
     if not db_data: 
         return jsonify({"error": "Код не найден"}), 404
-    if not db_data["task_q"]:
-        return jsonify({"error": "Задача ещё не сгенерирована"}), 404
     return jsonify({"question": db_data["task_q"]})
 
 @app.route("/api/check_task/<code>", methods=["POST"])
