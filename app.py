@@ -110,7 +110,14 @@ def magic():
         conn.close()
     
     db_data = get_db_session(code)
-    tokens = db_data["tokens"] if db_data else 100
+    
+    # ИСПРАВЛЕНИЕ: если база вернула NULL или меньше 0, ставим 100
+    if not db_data or db_data["tokens"] is None or db_data["tokens"] < 0:
+        update_db_session(code, tokens=100)
+        tokens = 100
+    else:
+        tokens = db_data["tokens"]
+
     history = session.get("history", [])
     return render_template("magic.html", user=session["user"], history=history, tokens=tokens, session_code=code)
 
@@ -152,7 +159,7 @@ def api_check():
         
     code = session.get("session_code")
     db_data = get_db_session(code)
-    current = db_data["tokens"] if db_data else 0
+    current = db_data["tokens"] if db_data and db_data["tokens"] is not None else 0
     
     if current < 100:
         return jsonify({"error": "Мало токенов"}), 403
@@ -193,7 +200,7 @@ def get_task(code):
     if not db_data: 
         return jsonify({"error": "Код не найден"}), 404
     if not db_data["task_q"]:
-        return jsonify({"error": "Задача ещё не сгенерирована. Задай вопрос на ПК!"}), 404
+        return jsonify({"error": "Задача ещё не сгенерирована"}), 404
     return jsonify({"question": db_data["task_q"]})
 
 @app.route("/api/check_task/<code>", methods=["POST"])
